@@ -1,0 +1,48 @@
+# Evolve PTC: one settings row. The agent preset itself is derived at load time
+# from the PTC preset the installed Harness declares, so this file never pins
+# upstream row ids that a Harness upgrade could rename.
+#
+# The row id is deliberately distinct from `evolve-ptc` (the preset id) and from
+# `evolve-ptc-settings` used by the settings service.
+- insert:
+    - id: evolve-ptc-settings
+      name: dsh-evolve-ptc
+      config:
+        # auto | wsl | powershell | zsh | bash
+        environment: auto
+        wslDistribution: ''
+        shellExecutable: ''
+        # Foreground commands/waits longer than this move to a background job
+        # instead of blocking the conversation (5-600 seconds).
+        foregroundSeconds: 30
+        # Keep the official PTC tool surface verbatim: only rewrite row configs,
+        # never append creation-mode rows (default true).
+        strictSurface: true
+        # Master switch for the wait wrappers (guard / pre-execute / execute).
+        waitGuards: true
+        # Reject foreground sleeps/timers longer than this (1-60 seconds).
+        maxPauseSeconds: 5
+        # Timed ask_user_question wait ceiling; -1 (infinite) is rejected (5-600).
+        askTimeoutSeconds: 30
+        # End the current wait immediately when the user inserts a message.
+        abortOnUserInput: true
+        # Max polls of one background job inside a single run_code program (1-20).
+        maxPollsPerProgram: 3
+        # Process-injection cadence and per-step size (1-20 steps).
+        processInjection: true
+        injectionEvery: 1
+        # Jobs that sit unchanged this long are reported as stalled (>=60).
+        stallSeconds: 240
+        # Corrective detectors: inject hints, and hard-block repeated writes.
+        correctiveBlocks: true
+        hardBlockAfter: 3
+        # Creation mode: scaffold, validate, smoke-test, install with rollback.
+        creationMode: true
+        pluginWorkspace: ''
+        autoRollback: true
+        snapshotBeforeInstall: true
+        # Self-evolution: accumulate lessons and inject the best ones.
+        rulesInjection: true
+        maxRules: 8
+        # Unedited session ledgers are pruned after this many days (0-365; 0 disables).
+        ledgerRetentionDays: 14

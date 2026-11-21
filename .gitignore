@@ -1,0 +1,11 @@
+# 依赖由 npm install 重建；lockfile 提交以便可复现
+node_modules/
+
+# 本地打包产物与历史 tgz（历史文件本身保留，只是不进版本控制）
+*.tgz
+
+# 旧版本备份 / 运行时状态，不属于源码
+backups/
+*.log
+.DS_Store
+Thumbs.db

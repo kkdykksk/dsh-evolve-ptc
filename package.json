@@ -1,0 +1,93 @@
+{
+  "name": "dsh-evolve-ptc",
+  "version": "0.3.1",
+  "description": "DeepSeek Harness agent-mode plugin: keeps the official PTC tool surface and call interface intact, replaces only the persona with a DeepSeek work contract (unlimited token budget, maximum-depth reasoning with the full chain of thought, multi-AI-tool and multi-agent verification, time-tiered execution), and enforces wait limits in code by wrapping the official command, job and question tools. Derives from the installed Harness PTC preset at load time, so upstream additions, removals and renames never break existing sessions.",
+  "type": "module",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "agent-preset",
+    "ptc",
+    "work-contract",
+    "wait-policy",
+    "self-correction",
+    "self-evolution",
+    "creation-mode",
+    "computer-use",
+    "task-ledger"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.15",
+    "dsh": ">=0.2.2-rc.1"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-commands"
+      ]
+    }
+  },
+  "main": "lib/index.mjs",
+  "exports": {
+    ".": "./lib/index.mjs",
+    "./runtime": "./lib/runtime.mjs",
+    "./creation": "./lib/creation.mjs",
+    "./client": "./lib/client.js",
+    "./icon": "./assets/icon.png",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib",
+    "locale",
+    "docs",
+    "assets/icon.png",
+    "README.md",
+    "README.zh.md"
+  ],
+  "scripts": {
+    "test": "node scripts/check.mjs",
+    "check": "node --check lib/index.mjs && node --check lib/derive.mjs && node --check lib/runtime.mjs && node --check lib/state.mjs && node --check lib/creation.mjs && node --check lib/creation-templates.mjs && node --check lib/install.mjs && node --check lib/config.mjs && node --check lib/resolve.mjs && node --check lib/paths.mjs && node --check lib/persona.mjs && node --check lib/waits.mjs && node --check lib/pause-lint.mjs && node --check lib/client.js"
+  },
+  "dependencies": {
+    "js-yaml": "^4.3.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-agent-preset": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-system-prompt": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-web-app": ">=0.2.2-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-agent-preset": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-system-prompt": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-settings": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-locale": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-web-app": {
+      "optional": true
+    }
+  }
+}
