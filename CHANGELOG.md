@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — 执行环境 / 可中断交互 / 任务卡与项目卡 / 本地路由
+
+在 0.3.1 的执行可靠性底座上，补齐「可选执行环境 + 可中断交互 + 任务/项目可视化 + 本地 HTTP 路由」，
+由宿主 PTC 预设在加载时派生，官方行的增删改名仍不影响本插件。
+
+- **可选执行环境**：新增 `auto / WSL / PowerShell / Zsh / Bash` 选择；经 `environment / host / adapt /
+  reachable / mapped-shell` 解析宿主环境并探测能力，缺失时优雅降级；`environment-row` 提示行写入派生结果。
+- **可中断交互与等待**：`ask-tool` 接管官方 `tool-ask-user`（保留工具名与参数，回答附问题/选项 id 与
+  用户看到的选项文字）；`wrap-tool` 包装 shell 工具、`task-tool` 承接任务卡工具、`deep-sleep` 实现
+  host-goal 深度休眠；jobs 前台/后台可中断。
+- **任务卡与验收**：`task-card` 提供任务卡读写、验收检查、卡片渲染与待验收清单。
+- **项目功能卡**：`project-cards` 在工作区维护 `PROJECT-CARDS.md` 功能卡，支持读取、追加与渲染。
+- **会话侧边栏**：`session-activity` / `session-util` 汇总环境、子 agent、后台 job、输出文件、SSH 与工具状态。
+- **本地 HTTP 路由**：`routes.mjs` 提供未鉴权本地路由（`/evolve-ptc/status`、`/task/view`、`/task/check`、
+  `/project/cards`、`/cards/received`），请求体上限 64KB，仅用于本机。
+- **自检与回归**：`scripts/check.mjs` 新增 16 个模块语法检查与执行环境行 / 任务卡工具行断言；
+  `test/derive-regression.mjs` 扩充上游增删改名回归。`npm test` 全绿（10 段横幅 + 8 回归，0 失败）。
+
 ## 0.3.1 — 第二轮：按 `REMAINING-BUGS-0.3.1.md` §4 拍板修复
 
 拍板范围：P0 全修（BUG-1~4）、P1 修 5/7/8/11 且 BUG-6 只做静态识别 + 文档、BUG-9/10 保持设计补文档、
