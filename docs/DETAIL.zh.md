@@ -1,7 +1,8 @@
 # 进化 PTC 模式 — DeepSeek 工作契约
 
-本模式继承官方 PTC 的工具面与调用接口（不删、不改名，只额外注册 0.1.x 的 `evolve` 工具），
-只把人设替换为一份工作契约；等待限制由运行时代码强制。
+本模式加载时派生官方 PTC 预设、继承其工具面与调用接口，只把人设替换为一份工作契约。0.4.0 用同名的
+`ask_user_question` 工具接管官方提问行，并新增 `evolve_task`、`evolve_sleep` 与保留的 0.1.x `evolve` 工具；
+等待限制由运行时代码强制。
 
 ## 契约
 
@@ -16,7 +17,9 @@
 
 - shell 行：`promoteOnTimeout` 让前台命令在 `foregroundSeconds` 到点时转为后台 job，而不是被杀掉。
 - `tool-jobs`：单次等待的默认值与硬上限都夹到前台阈值。
-- `tool-ask-user`：`mode: timed`，超时返回 `pending`，不卡住对话。
+- `ask_user_question`：移除官方 `tool-ask-user` 行，由 `dsh-evolve-ptc/ask-tool` 注册同名工具；超时上限由
+  `askTimeoutSeconds` 控制，超时返回 `pending` 且问题卡仍可回答，用户插话立即结束等待；`waitGuards`
+  开启时拒绝 `timeout: -1`。
 - `tools/pre-execute` 只做检查：宿主冻结 `exec.arguments`，改写落不了地；`tools/guard` 拒绝长暂停、
   `run_code` 长定时器、无限期提问、`timeoutMs` / `timeout` 别名与超阈值等待；`tools/execute` 给等待类
   工具挂符合 schema 的 deadline；用户插入消息立即结束当前等待。
@@ -25,6 +28,26 @@
 本机安装器把 `DSH_HOME` 设成 `C:\dsh-home`。键：`foregroundSeconds`、`maxPauseSeconds`、
 `askTimeoutSeconds`、`waitGuards`、`abortOnUserInput`、`strictSurface`，改完需重启 DSH。
 本地自检：`node scripts/check.mjs`。
+
+## 0.4.0 — 执行环境 / 可中断交互 / 任务卡 / 本地路由
+
+- **执行环境**：`environment` 支持 `auto / wsl / powershell / zsh / bash`；`auto` 在 Windows 解析为
+  PowerShell、macOS 为 Zsh、Linux 为 Bash。PowerShell 沿用宿主沙箱；WSL、Zsh 与 Windows 原生 Bash 改写
+  执行器启动参数（`wsl.exe --exec bash -lc`、`zsh -lc`、`bash -c`），只允许 `danger-full-access`，其它
+  沙箱模式直接拒绝。`environment-row` 把解析出的环境注入系统提示。配置键：`environment`、
+  `wslDistribution`、`shellExecutable`。
+- **ask / task / sleep 工具**：提问工具如上；`evolve_task` 管理任务卡（`create / update / read / check /
+  complete` 以及 `project_read / project_card`），验收项自动编号 `A1…`，全部 done 才允许 `complete`，
+  并把 `PROJECT-CARDS.md` 写入工作区；`evolve_sleep`（`start / status / pause / resume / complete`）通过
+  `ctx.goals` 驱动宿主 goal。超时后才到达的提问回答会在宿主写入用户消息前按 `callId` 补回原选项 id（`option_ids: true`、`answer_ids`、`selected_options`）；侧边栏任务卡区轮询 `/evolve-ptc/task/view` 展示目标、约束、验收与证据。
+- **本地 HTTP 路由**：`/evolve-ptc/status`、`/evolve-ptc/task/view`、`/evolve-ptc/task/check`、
+  `/evolve-ptc/project/cards`、`/evolve-ptc/cards/received` 均为精确路由，带 `auth: 'anonymous'`、CORS `*`、
+  OPTIONS 204 与 64KB POST 体上限，仅用于本机。宿主 0.2.2-rc.5 的 `dsh-client-connection` 在 `webserver/authorize` 拦截跨源 `Origin`（403），所以同源页面与无 `Origin` 的本机客户端可用，其它源页面不可直接调用。
+- **宿主兼容**：工具输出 schema 声明 `{ type: 'json' }`（宿主拒绝未显式带布尔 `additionalProperties` 的
+  `{ type: 'object' }`）；插件 `apply` 只 `await` fiber 不返回（否则 `Invalid effect`）；`ctx.effect` 的
+  回调写成 `() => () => cleanup()`，因为 Cordis 会立即调用回调获取 disposer。
+- **回归**：新增 `test/features-regression.mjs` 共 60 项；`node scripts/check.mjs` 十段全绿（派生 25、等待
+  122、运行时等待冒烟 16、GUI 5、0.4.0 功能 60）。
 
 ## 0.3.0 加固
 
@@ -105,4 +128,3 @@ schema 允许 `{pending, callId, message}`。
 
 **仍会漏判**。`Atomics.wait(a, 0, 0, '60000')`（字符串参数在遮罩阶段已被抹掉）、未导入的
 `foo.setTimeout(…)`，以及只看第一个实参的 watchdog 豁免。
-

@@ -470,6 +470,18 @@ console.log('[10/10] 回归测试（test/*-regression.mjs 与运行时等待冒�
   } catch (error) {
     fail(`GUI 无头验收加载失败：${error instanceof Error ? error.message : String(error)}`, '检查 test/gui-acceptance.mjs');
   }
+  // 0.4.0 新功能回归：工具定义契约、任务/提问/深度睡眠、无鉴权 HTTP 路由、执行环境包装。
+  try {
+    const features = await import('../test/features-regression.mjs');
+    const r = await features.runFeaturesRegression();
+    const expectedFeatureNotes = 60;
+    if (r.failures.length > 0) for (const item of r.failures) fail(`0.4.0 功能回归失败：${item.message}`, item.fix);
+    else if (r.notes.length < expectedFeatureNotes) {
+      fail(`0.4.0 功能回归只跑了 ${r.notes.length} 条正向断言（应 ≥ ${expectedFeatureNotes}），有检查被静默跳过`, '检查 test/features-regression.mjs 的断言与守卫');
+    } else pass(`0.4.0 功能回归 ${r.notes.length} 项通过`);
+  } catch (error) {
+    fail(`0.4.0 功能回归加载失败：${error instanceof Error ? error.message : String(error)}`, '检查 test/features-regression.mjs');
+  }
   // index 热更新回归用独立进程跑（脚本自带 process.exit，不能 import）。
   try {
     const { spawnSync: run } = await import('node:child_process');

@@ -1,8 +1,9 @@
 # Evolve PTC mode — DeepSeek work contract
 
-This mode inherits the official PTC tool surface and call interface (nothing removed or renamed; it adds
-only the retained 0.1.x `evolve` tool) and replaces only the persona with a work contract. Wait limits are
-enforced by runtime code, not prose.
+This mode derives the official PTC preset, inherits its tool surface and call interface, and replaces only
+the persona with a work contract. 0.4.0 replaces the official ask row with its own same-named
+`ask_user_question` tool and adds `evolve_task`, `evolve_sleep` and the retained 0.1.x `evolve` tool.
+Wait limits are enforced by runtime code, not prose.
 
 ## Contract
 
@@ -17,7 +18,9 @@ enforced by runtime code, not prose.
 
 - Shell rows: `promoteOnTimeout` turns a foreground command into a background job at `foregroundSeconds`.
 - `tool-jobs`: single-wait default and cap clamped to the foreground budget.
-- `tool-ask-user`: `mode: timed`, so a timeout returns `pending` instead of stalling.
+- `ask_user_question`: the official `tool-ask-user` row is removed and `dsh-evolve-ptc/ask-tool` registers
+  the same-named tool; timeouts are capped by `askTimeoutSeconds`, return `pending` and leave the card
+  answerable, and a user message closes the wait early. `timeout: -1` is rejected while `waitGuards` is on.
 - `tools/pre-execute` inspects timeouts, but the host freezes `exec.arguments`, so a rewrite cannot land;
   `tools/guard` rejects long sleeps, long `run_code` timers, infinite questions, the `timeoutMs` / `timeout`
   aliases and over-budget waits; `tools/execute` arms a schema-safe deadline for wait-type tools; a user
@@ -27,6 +30,29 @@ Configure in Settings or `$DSH_HOME/evolve/config.json` — the code default is 
 and the local installer sets `DSH_HOME=C:\dsh-home`. Keys: `foregroundSeconds`, `maxPauseSeconds`,
 `askTimeoutSeconds`, `waitGuards`, `abortOnUserInput`, `strictSurface`. Restart DSH after editing the
 override file. Run `node scripts/check.mjs` for the local self-check.
+
+## 0.4.0 — execution environments / interruptible interaction / cards / local routes
+
+- **Execution environments**: `environment` accepts `auto / wsl / powershell / zsh / bash`. `auto` resolves
+  to PowerShell on Windows, Zsh on macOS and Bash on Linux. PowerShell keeps the host sandbox; WSL, Zsh and
+  Windows-native Bash rewrite the executor argv (`wsl.exe --exec bash -lc`, `zsh -lc`, `bash -c`) and only
+  run with `danger-full-access` (other sandbox modes are refused). `environment-row` injects the resolved
+  environment into the system prompt. Keys: `environment`, `wslDistribution`, `shellExecutable`.
+- **Ask / task / sleep tools**: ask tool as above; `evolve_task` manages task cards (`create / update /
+  read / check / complete` plus `project_read / project_card`), numbers acceptance items `A1…`, requires
+  every acceptance item done before `complete`, and writes `PROJECT-CARDS.md` to the workspace;
+  `evolve_sleep` (`start / status / pause / resume / complete`) drives a host goal through `ctx.goals`. Answers arriving after the ask timeout are enriched with the original option ids before the host stores the reply (`option_ids: true`, `answer_ids`, `selected_options`); the sidebar task-card section polls `/evolve-ptc/task/view` for objective, constraints, acceptance and evidence.
+- **Local HTTP routes**: `/evolve-ptc/status`, `/evolve-ptc/task/view`, `/evolve-ptc/task/check`,
+  `/evolve-ptc/project/cards`, `/evolve-ptc/cards/received` are exact routes with `auth: 'anonymous'`,
+  CORS `*`, OPTIONS 204 and a 64 KB POST body limit; loopback use only. On host 0.2.2-rc.5 the
+  `dsh-client-connection` hook rejects cross-origin `Origin` headers with 403 from `webserver/authorize`, so
+  same-origin pages and local clients without an `Origin` header can call them, other-origin pages cannot.
+- **Host compatibility**: tool outputs declare `{ type: 'json' }` (the host rejects `{ type: 'object' }`
+  without an explicit boolean `additionalProperties`); plugin `apply` awaits its fiber and returns
+  nothing (`Invalid effect` otherwise); `ctx.effect` callbacks are wrapped as `() => () => cleanup()`
+  because Cordis calls the callback immediately to obtain the disposer.
+- **Regression**: `test/features-regression.mjs` adds 60 checks for these modules; the ten-section
+  `node scripts/check.mjs` passes (derive 25, waits 122, runtime-waits 16, GUI 5, features 60).
 
 ## 0.3.0 hardening
 

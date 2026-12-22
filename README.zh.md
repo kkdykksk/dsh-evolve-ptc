@@ -1,6 +1,16 @@
-# 进化 PTC 模式（dsh-evolve-ptc）— 0.3.1
+# 进化 PTC 模式（dsh-evolve-ptc）— 0.4.0
 
-一个 DeepSeek Harness 的 agent 模式：**完整保留官方 PTC 的工具面与调用接口**，**只把人设替换成一份工作契约**；等待限制由代码实现，不靠模型自觉。
+一个 DeepSeek Harness 的 agent 模式：**加载时派生官方 PTC 预设**、继承其工具面与调用接口，**只把人设替换成一份工作契约**；等待限制由代码实现。0.4.0 新增可选执行环境、可中断提问工具（沿用 `ask_user_question` 名称与参数）、`evolve_task`、`evolve_sleep`、任务卡 / 项目卡与未鉴权本地 HTTP 路由。官方 `tool-ask-user` 行由本模式自带的提问工具接管，0.1.x 的 `evolve` 工具仍保留。
+
+## 0.4.0 变更 — 执行环境 / 可中断交互 / 任务卡 / 本地路由
+
+- **可选执行环境**：`environment` 支持 `auto / wsl / powershell / zsh / bash`。`auto` 在 Windows 选 PowerShell、macOS 选 Zsh、Linux 选 Bash。`powershell`（Windows 的 `auto`）沿用宿主 PowerShell 沙箱行并写入派生超时；`wsl`、`zsh` 与 Windows 原生 `bash` 会改写隔离 shell 执行器的启动参数（`wsl.exe --exec bash -lc`、`zsh -lc`、`bash -c`）。这三者只允许 `danger-full-access`，其它沙箱模式直接拒绝。`environment-row` 会向系统提示注入当前执行环境说明。
+- **可中断提问**：派生时移除官方 `tool-ask-user` 行并加入 `dsh-evolve-ptc/ask-tool`，以相同调用面注册 `ask_user_question`。问题与选项 id 稳定；回答包含问题、所选选项文字与 `answer_ids`。超时由 `askTimeoutSeconds` 限制；超时返回 `pending` 且问题卡仍可回答，用户插话会立即结束等待。对超时后才到达的回答，`ask-tool` 会在宿主写入用户消息前按 `callId` 补回原问题的选项 id（`option_ids: true`，含 `answer_ids` 与 `selected_options`），避免宿主内部 schema 剥离 id。运行时 `waitGuards` 开启时仍拒绝 `timeout: -1`（关闭等待守卫时工具本身支持）。
+- **任务卡与验收**：`evolve_task` 支持 `create / update / read / check / complete` 与 `project_read / project_card`。验收项自动编号 `A1…`；`complete` 要求所有验收项均为 done，并把任务卡写入工作区 `PROJECT-CARDS.md`；`feature` 条目追加为项目功能卡。
+- **深度睡眠**：`evolve_sleep`（`start / status / pause / resume / complete`）通过宿主 `ctx.goals` 操作 goal；`start` 会复用并编辑未完成 goal，或按 `maxGoalRounds` 新建。
+- **本地 HTTP 路由**：`installRoutes` 在宿主 `webServer` 服务上注册 `/evolve-ptc/status`、`/evolve-ptc/task/view`、`/evolve-ptc/task/check`、`/evolve-ptc/project/cards`、`/evolve-ptc/cards/received` 五条精确路由，带 `auth: 'anonymous'` 与 `Access-Control-Allow-Origin: *`（OPTIONS 返回 204，POST 体上限 64KB），仅用于本机。**注意**：在宿主 0.2.2-rc.5 上，`dsh-client-connection` 的 `webserver/authorize` 会先于路由处理拦截跨源 Origin（`sec-fetch-site: cross-site` 或 `Origin` 与 Host 不同源即 403），因此其它源的浏览器页面不能直接调用；同源 DSH 页面与无 `Origin` 的本机客户端（curl/脚本）可用。
+- **真实宿主兼容修复**（在运行中的 Harness 实例加载 0.4.0 时发现）：工具输出 schema 改用 `{ type: 'json' }`，因为宿主校验器要求 `{ type: 'object' }` 显式带布尔 `additionalProperties`；插件 `apply` 不再返回 Cordis fiber（只 `await` 不返回），避免 `Invalid effect`；传给 `ctx.effect` 的清理回调写成 `() => () => cleanup()`，因为 Cordis 会立即调用回调获取 disposer；路由显式带 `auth: 'anonymous'` 才能免 DSH 凭据访问。
+- **自检**：仍是十段全绿；新增 `test/features-regression.mjs` 共 60 项，覆盖 0.4.0 新模块（用等价宿主校验器检查工具定义、ask/task/sleep 行为、pending 晚到回答补选项 id、路由鉴权/CORS/dispose、环境解析、executor/wrap-tool 的 effect 契约）。侧边栏新增任务卡区（轮询 `/evolve-ptc/task/view` 显示目标、约束、验收、证据与待核对项）；运行中宿主热重载后 `/evolve-ptc/status` 返回 200，路由全部注册、status.log 无 broken 行。
 
 ## 0.3.1 第二轮修复（`REMAINING-BUGS-0.3.1.md` §4 拍板）
 
@@ -82,7 +92,7 @@ P2 修 12/13。全部先加失败用例再改实现：
 
 | | 官方 PTC | 本模式 |
 | --- | --- | --- |
-| 工具面 | 随 Harness 发布的 `ptc.patch.yml` | 逐行原样继承官方工具，不删除、不改名；额外只多一个 0.1.x 的 `evolve` 工具 |
+| 工具面 | 随 Harness 发布的 `ptc.patch.yml` | 逐行继承官方行；官方提问行由同名 `ask_user_question` 接管（回答带问题/选项 id），另加 `evolve_task`、`evolve_sleep` 与保留的 0.1.x `evolve` 工具 |
 | 人设 | "You are a coding agent powered by {{model}}" | DeepSeek 工作契约 |
 | 等待 | 提示文案 | 包装官方命令 / job / 提问工具，强制上限 |
 
@@ -102,9 +112,9 @@ P2 修 12/13。全部先加失败用例再改实现：
 
 | 机制 | 作用 |
 | --- | --- |
-| 派生时覆写官方行 config | shell 行打开 `enableRunInBackground` + `promoteOnTimeout`；`tool-jobs` 行的 `waitTimeoutMs` / `maxWaitTimeoutMs` 夹到 `foregroundSeconds`；`tool-ask-user` 行切 `mode: timed` + `timeout` |
+| 派生时覆写官方行 config | shell 行打开 `enableRunInBackground` + `promoteOnTimeout`（并归入所选执行环境组）；`tool-jobs` 行的 `waitTimeoutMs` / `maxWaitTimeoutMs` 夹到 `foregroundSeconds`；移除官方 `tool-ask-user` 行，改由 `dsh-evolve-ptc/ask-tool` 注册 `ask_user_question` 并按 `askTimeoutSeconds` 限时 |
 | `tools/pre-execute` | 检查 `timeoutMs` / `timeout_ms` / `timeout` 是否越界（宿主冻结参数，改写不可行，见下） |
-| `tools.guard` | 同步拒绝超过 `maxPauseSeconds` 的前台暂停、`run_code` 长定时器、无限期提问（`timeout:-1`）、超阈值等待（参数被冻结时也能兜住） |
+| `tools.guard` | 同步拒绝超过 `maxPauseSeconds` 的前台暂停、`run_code` 长定时器、`waitGuards` 开启时非正 / 无限期提问超时（`<= 0`）、超阈值等待（参数被冻结时也能兜住） |
 | `tools/execute` | 给 `job_output` / `ask_user_question` / `run_code` 挂 `exec.signal` deadline；结束后还原上游信号，不丢弃工具 promise；截断结果按各工具的输出 schema 成形（`isError` 通道 / ask 的 `pending` 形状） |
 | `agent/inbox/inserted`（含 `claimed`） | 用户插入消息时**立即结束当前等待**，让模型先读新消息 |
 
@@ -124,7 +134,7 @@ deadline——abort 会杀进程。也正因如此，命令工具的超时值由
 - persona 行消失时，运行时用自身的 `systemPrompt.section` 注入同一份契约（`contractFallback`），已有会话仍能读到；
 - 派生结果注册前做合法性校验，失败保留上一次成功的组合；重注册失败也会恢复上一次成功的注册。
 
-`strictSurface`（默认 `true`）让工具面严格等于官方 PTC + 一个运行时行；设为 `false` 可恢复 0.1.x
+`strictSurface`（默认 `true`）只关闭 0.1.x 创造模式增量行；本模式核心行始终注入：执行环境组、`ask-tool`、`task-tool` / `sleep-tool` 与 `runtime`。设为 `false` 可恢复 0.1.x
 的创造模式增量行。创造模式支路里，`tool-cordis` 与 `tool-skill` 这两条内置等价行在补之前都会先用
 resolver 解析模块，解析不到就跳过并记 note（0.3.1 起两条支路一致；若宿主发布了 cordis 预设并给出
 同名参考行，则照抄宿主那一行、不再额外校验）。仍保留的一处宽松是 shell 能力识别用 `/shell[-_]?tool/i`
@@ -156,10 +166,10 @@ dsh plugin --profile <profile> add <本目录绝对路径>
 | 键 | 默认 | 含义 |
 | --- | --- | --- |
 | `foregroundSeconds` | 30（5–600） | 前台命令 / 单次等待上限；到点由宿主转后台 job |
-| `strictSurface` | true | 严格保留官方工具面，不追加创造模式行 |
+| `strictSurface` | true | 不追加 0.1.x 创造模式行；0.4.0 核心行仍会注入 |
 | `waitGuards` | true | 等待包装总开关 |
 | `maxPauseSeconds` | 5（1–60） | 拒绝更长的前台暂停 / 定时器 |
-| `askTimeoutSeconds` | 30（5–600） | 提问限时上限，拒绝 `-1` 无限等待 |
+| `askTimeoutSeconds` | 30（5–600） | 提问限时上限；运行时守卫开启时拒绝 `-1` 无限等待 |
 | `abortOnUserInput` | true | 用户插话立即结束当前等待 |
 | `maxPollsPerProgram` | 3（1–20） | 单个 `run_code` 程序内对同一后台 job 的轮询上限 |
 | `correctiveBlocks` | true | 0.1.x 检测器开关（与等待包装相互独立） |
@@ -168,7 +178,9 @@ dsh plugin --profile <profile> add <本目录绝对路径>
 | `rulesInjection` / `maxRules` | true / 8 | 规则库注入 |
 | `creationMode` / `pluginWorkspace` / `autoRollback` / `snapshotBeforeInstall` | true / 空 / true / true | 创造模式 |
 | `ledgerRetentionDays` | 14 | 账本保留天数 |
-| `environment` / `wslDistribution` / `shellExecutable` | auto / 空 / 空 | 执行环境提示 |
+| `environment` | auto | `auto / wsl / powershell / zsh / bash`；`auto` = Windows 用 PowerShell、macOS 用 Zsh、Linux 用 Bash |
+| `wslDistribution` | 空 | WSL 发行版名（`environment: wsl` 时使用，会校验） |
+| `shellExecutable` | 空 | Windows 原生 `bash` 的 Bash 可执行文件 |
 
 > ⚠️ 不要手改 `profiles/<profile>/cordis.patch.yml`：宿主每次退出/重启会整体重写它。
 
@@ -188,19 +200,22 @@ node scripts/check.mjs      # 或 npm test
 全源语法 / locale 中英对称 / 回归测试。每段都有 `[N/10]` 横幅，且对「应有多少条正向断言」设了下限：
 事件缺失导致整段被 `if` 跳过时不会再算通过。
 
-回归用例：`test/waits-regression.mjs`（122 例）、`test/derive-regression.mjs`（24 例，覆盖上游改名/移除/
+回归用例：`test/waits-regression.mjs`（122 例）、`test/derive-regression.mjs`（25 例，覆盖上游改名/移除/
 新增、`strictSurface` 三种情形、`tool-skill` 模块存在性两条与 `shell-tool-queue` 误匹配防护）、
 `test/runtime-waits-smoke.mjs`（16 例）、`test/gui-acceptance.mjs`（5 例，GUI 验收 3 条的无头等价）、
 `test/runtime-smoke.mjs`（7 例，可独立运行并返回退出码）、`test/index-regression.mjs`（12 例，含会话前上游检查）、
-`test/regression.mjs`（8 例）。
+`test/regression.mjs`（8 例）、`test/features-regression.mjs`（60 例，0.4.0 工具、路由、执行环境与 effect 契约）。
 
 非 Electron 环境派生回退到 `test/fixtures/*.patch.yml`；CI 可用 `EVOLVE_PTC_UPSTREAM` 指向真实文件。
 0.3.1 复核：`test/fixtures/ptc.patch.yml` 与已安装 asar 内 `@deepseek-ai/dsh-web-app/presets/ptc.patch.yml`
 逐字节相同（7099 字节、138 行、sha256 `838665E063DC8BCAB4CAF24E41EC848373C434DF4262FEB981306944E1CEC7FD`），
-真实 Electron 下派生为「官方 24 行 → 25 行」。
+真实 Electron 下 0.4.0 派生为 34 行（官方行 + 执行环境组 + evolve ask/task/sleep 行 + runtime 行）。
 
 ## 已知限制
 
+- **执行环境**：`wsl`、`zsh` 与 Windows 原生 `bash` 只支持 `danger-full-access`，其它沙箱模式会明确报错；Windows 的 `auto` 解析为 PowerShell。WSL 与自定义 shell 依赖宿主沙箱服务及对应可执行文件已安装。
+- **本地 HTTP 路由的边界**：`auth: 'anonymous'` 与 CORS `*` 已带，但宿主 0.2.2-rc.5 的 `dsh-client-connection` 会在 `webserver/authorize` 阶段拦截跨源 `Origin`（403），所以只有同源 DSH 页面与无 `Origin` 的本机客户端可直接调用；未鉴权路由不要暴露到回环之外。处理函数校验必填参数（`sessionId` / `cwd`），POST 体上限 64KB，坏请求返回 400/500。可执行的浏览器页面级验证在本会话中未完成（当前环境无可用 CDP 后端）。
+- `evolve_task` 状态按会话存放在 `EVOLVE_ROOT` 下，完成任务会向工作区写入 `PROJECT-CARDS.md`；`evolve_sleep` 依赖宿主 `goals` 服务可用。`ask_user_question` 的 `timeout: -1` 工具本身支持，但运行时等待守卫（`waitGuards: true`）开启时会被拒绝。
 - 客户端改动需刷新页面；替换已安装版本需重启应用。**link 安装改代码后，运行中的实例仍是旧逻辑**——
   自检期间就实测到旧实例抛出逾期载荷（`invalid output`），需要 reload 或重启应用才拿到修复。
 - `tools/execute` 的 deadline 依赖工具遵守 `exec.signal`；命令工具刻意排除，避免等待结束误杀进程。

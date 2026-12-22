@@ -1,8 +1,54 @@
-# Evolve PTC mode (`dsh-evolve-ptc`) — 0.3.1
+# Evolve PTC mode (`dsh-evolve-ptc`) — 0.4.0
 
-A DeepSeek Harness agent mode that keeps the **official PTC tool surface and call interface** (nothing removed
-or renamed; the only addition is the retained 0.1.x `evolve` tool) and replaces **only the persona** with a
-work contract. Wait limits are enforced **in code**, not left to the model's good behaviour.
+A DeepSeek Harness agent mode that **derives the official PTC preset at load time** and keeps its tool
+surface and call interface, replaces only the persona with a work contract, and enforces wait limits **in
+code**. 0.4.0 adds selectable execution environments, an interruptible ask tool (same `ask_user_question`
+name and parameters), `evolve_task`, `evolve_sleep`, task/project cards and unauthenticated local HTTP
+routes. The official `tool-ask-user` row is replaced by this mode's own ask tool; the retained 0.1.x
+`evolve` tool is still registered.
+
+## What changed in 0.4.0 — execution environments / interruptible interaction / task cards / local routes
+
+- **Selectable execution environment**: `environment` accepts `auto / wsl / powershell / zsh / bash`.
+  `auto` picks PowerShell on Windows, Zsh on macOS and Bash on Linux. `powershell` (and `auto` on Windows)
+  keeps the host PowerShell sandbox row with derived timeouts; `wsl`, `zsh` and Windows-native `bash`
+  rewrite the isolated shell executor argv (`wsl.exe --exec bash -lc`, `zsh -lc`, `bash -c`). Those three
+  require `danger-full-access` and refuse any other sandbox mode. `environment-row` adds a system-prompt
+  section describing the resolved environment.
+- **Interruptible ask tool**: the derived definition removes the official `tool-ask-user` row and adds
+  `dsh-evolve-ptc/ask-tool`, which registers `ask_user_question` with the same call surface. Question and
+  option ids are stable; answers include the question, selected option labels and `answer_ids`. Timeouts
+  are capped by `askTimeoutSeconds`; a timeout returns `pending` while the card stays answerable, and a
+  user message closes the wait immediately. For answers arriving after the timeout, `ask-tool` re-attaches
+  the original option ids before the host stores the reply (`option_ids: true`, with `answer_ids` and
+  `selected_options`), because the host schema otherwise strips them. `-1` still is rejected by the runtime guard while
+  `waitGuards` is on (the tool alone supports it when the guard is disabled).
+- **Task cards and acceptance**: `evolve_task` supports `create / update / read / check / complete` and
+  `project_read / project_card`. Acceptance items are numbered `A1…`; `complete` requires every acceptance
+  item to be done and writes the task card to the workspace `PROJECT-CARDS.md`. `feature` entries append
+  a project card.
+- **Deep sleep**: `evolve_sleep` (`start / status / pause / resume / complete`) drives a host goal through
+  `ctx.goals`: `start` reuses and edits a non-complete goal or creates one with `maxGoalRounds`.
+- **Local HTTP routes**: `installRoutes` registers the exact routes `/evolve-ptc/status`,
+  `/evolve-ptc/task/view`, `/evolve-ptc/task/check`, `/evolve-ptc/project/cards` and
+  `/evolve-ptc/cards/received` on the host `webServer` service with `auth: 'anonymous'` and
+  `Access-Control-Allow-Origin: *` (OPTIONS returns 204, POST bodies are capped at 64 KB). Intended for
+  loopback use only. **Caveat**: on host 0.2.2-rc.5, `dsh-client-connection` answers `403` from the
+  `webserver/authorize` hook before the route handler for cross-origin `Origin` headers, so pages on other
+  origins cannot call these routes; the same-origin DSH page and local clients without an `Origin` header
+  (curl/scripts) can.
+- **Real-host compatibility fixes** (found by loading 0.4.0 in a live Harness instance):
+  tool outputs use `{ type: 'json' }` because the host validator requires an explicit
+  `additionalProperties` boolean on `{ type: 'object' }`; plugin `apply` functions never return a Cordis
+  fiber (`await` it, return nothing) to avoid `Invalid effect`; cleanup callbacks passed to `ctx.effect`
+  are wrapped as `() => () => cleanup()` because Cordis invokes the callback immediately to obtain the
+  disposer. Routes must carry `auth: 'anonymous'` to be reachable without DSH credentials.
+- **Self-check**: ten sections still pass; the new `test/features-regression.mjs` adds 60 checks for the
+  0.4.0 modules (tool definitions against a host-equivalent schema validator, ask/task/sleep behavior,
+  late-answer option-id enrichment, route auth/CORS/dispose, environment resolution, executor/wrap-tool
+  effect contracts). The sidebar gained a task-card section polling `/evolve-ptc/task/view` for the
+  objective, constraints, acceptance items, evidence and pending ids. The live host was reloaded and
+  `/evolve-ptc/status` answered 200 with all routes registered and no broken rows.
 
 ## What changed in 0.3.1 — second pass (`REMAINING-BUGS-0.3.1.md`)
 
@@ -107,7 +153,7 @@ cross-checks and a live instance — found real defects, not cosmetics:
 
 | | Official PTC | This mode |
 | --- | --- | --- |
-| Tool surface | `ptc.patch.yml` as shipped | inherited row for row; nothing removed or renamed, plus the 0.1.x `evolve` tool the runtime registers (24 official rows → 25) |
+| Tool surface | `ptc.patch.yml` as shipped | rows inherited; official ask row replaced by the same-named `ask_user_question` tool with id-aware answers, plus `evolve_task`, `evolve_sleep` and the retained 0.1.x `evolve` tool |
 | Persona | "You are a coding agent powered by {{model}}" | a DeepSeek work contract |
 | Waiting | prose guidance | command / job / question tools wrapped by runtime policies |
 
@@ -136,9 +182,9 @@ deadlines are added. Argument rewriting is not available to a plugin at all (see
 
 | Mechanism | What it does |
 | --- | --- |
-| Derived row configs | shell rows get `enableRunInBackground` + `promoteOnTimeout`; `tool-jobs` gets `waitTimeoutMs` / `maxWaitTimeoutMs` at `foregroundSeconds` (30000 ms at the default); `tool-ask-user` gets `mode: timed` + `timeout` (30 s at the default) |
+| Derived row configs | shell rows get `enableRunInBackground` + `promoteOnTimeout` (and are grouped into the selected execution environment); `tool-jobs` gets `waitTimeoutMs` / `maxWaitTimeoutMs` at `foregroundSeconds` (30000 ms at the default); the official `tool-ask-user` row is removed and `dsh-evolve-ptc/ask-tool` registers `ask_user_question` with `askTimeoutSeconds` (30 s at the default) |
 | `tools/pre-execute` | inspects `timeoutMs` / `timeout_ms` / `timeout` and asks for a clamp — the host freezes `exec.arguments` before this hook, so the rewrite cannot land; the runtime states the intent instead of pretending (0.3.1) |
-| `tools.guard` | synchronously rejects long foreground sleeps (> `maxPauseSeconds`), long `run_code` timers, `timeout: -1` questions, and any wait above the budget (also covers frozen arguments) |
+| `tools.guard` | synchronously rejects long foreground sleeps (> `maxPauseSeconds`), long `run_code` timers, non-positive/infinite question timeouts (`<= 0`) while `waitGuards` is on, and any wait above the budget (also covers frozen arguments) |
 | `tools/execute` | arms a deadline on `exec.signal` for `job_output` / `ask_user_question` / `run_code`, restores the upstream signal and never abandons the tool promise; a truncated result is shaped to the tool's output schema (the `isError` channel, or the ask tool's `pending` payload) |
 | `agent/inbox/inserted` (+ `claimed`) | immediately ends the current wait when the user inserts a message, so the model reads it first |
 
@@ -165,8 +211,9 @@ hard-coded ids. Therefore:
 - a derived definition is validated before re-registration; on failure the last good composition is kept,
   and a failed re-registration restores the previous registration.
 
-`strictSurface` (default `true`) keeps the tool surface equal to official PTC plus the runtime row (and
-the `evolve` tool that row registers). Set it to `false` to restore the 0.1.x creation-mode rows; those
+`strictSurface` (default `true`) keeps the 0.1.x creation-mode rows out of the surface, but this mode's
+core rows are always injected: the execution-environment group, `ask-tool`, `task-tool` / `sleep-tool`
+and `runtime`. Set it to `false` to restore the 0.1.x creation-mode rows; those
 are added only when the host can resolve their module — `tool-cordis`, and since 0.3.1 `tool-skill`,
 resolve `…/package.json` first and skip the row with a note otherwise, so a removed official row never
 turns into a row pointing at a missing module. One loose spot remains: shell capability detection
@@ -201,10 +248,10 @@ values fall back to defaults. Restart DSH after editing the override file.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `foregroundSeconds` | 30 (5–600) | foreground command / single-wait ceiling; commands promote to a background job |
-| `strictSurface` | true | keep the tool surface verbatim; no creation-mode rows |
+| `strictSurface` | true | no 0.1.x creation-mode rows; 0.4.0 core rows are still injected |
 | `waitGuards` | true | master switch for the wrappers |
 | `maxPauseSeconds` | 5 (1–60) | reject longer foreground sleeps/timers |
-| `askTimeoutSeconds` | 30 (5–600) | timed-question ceiling; `-1` is rejected |
+| `askTimeoutSeconds` | 30 (5–600) | timed-question ceiling; `-1` is rejected by the runtime guard while `waitGuards` is on |
 | `abortOnUserInput` | true | end the current wait when the user inserts a message |
 | `maxPollsPerProgram` | 3 (1–20) | cap polls of one background job inside a single `run_code` program |
 | `correctiveBlocks` | true | 0.1.x detector gate (independent of wait guards) |
@@ -213,7 +260,9 @@ values fall back to defaults. Restart DSH after editing the override file.
 | `rulesInjection` / `maxRules` | true / 8 | rule-store injection |
 | `creationMode` / `pluginWorkspace` / `autoRollback` / `snapshotBeforeInstall` | true / "" / true / true | creation mode |
 | `ledgerRetentionDays` | 14 | ledger retention |
-| `environment` / `wslDistribution` / `shellExecutable` | auto / "" / "" | environment hints |
+| `environment` | auto | `auto / wsl / powershell / zsh / bash`; `auto` = PowerShell on Windows, Zsh on macOS, Bash on Linux |
+| `wslDistribution` | "" | WSL distribution name (only for `environment: wsl`; validated) |
+| `shellExecutable` | "" | custom Bash executable for Windows-native `bash` |
 
 > ⚠️ Do not hand-edit `profiles/<profile>/cordis.patch.yml`: the host rewrites it wholesale on restart.
 
@@ -236,21 +285,36 @@ assert a minimum number of positive assertions, so a section whose event is miss
 passing silently, and subprocesses go through `nodeBinary()` (`DSH_NODE` first — Electron's
 `process.execPath` is the GUI binary).
 
-Case counts: `test/waits-regression.mjs` 122, `test/derive-regression.mjs` 24 (upstream rename/removal/
+Case counts: `test/waits-regression.mjs` 122, `test/derive-regression.mjs` 25 (upstream rename/removal/
 addition, the three `strictSurface` variants, "row removed + module absent → no row" versus "module
 installed → equivalent row", and the `shell-tool-queue` false-match guard), `test/runtime-waits-smoke.mjs`
 16, `test/gui-acceptance.mjs` 5 (headless equivalents of the three GUI checks), `test/runtime-smoke.mjs`
 7 (independently runnable, real exit code), `test/index-regression.mjs` 12 (including the pre-resolve
-upstream check) and `test/regression.mjs` 8. `node scripts/check.mjs --verbose` is green with exit 0.
+upstream check), `test/regression.mjs` 8 and `test/features-regression.mjs` 60 (0.4.0 tools, routes,
+environment and effect contracts). `node scripts/check.mjs --verbose` is green with exit 0.
 
 Outside Electron the derivation falls back to `test/fixtures/*.patch.yml`; point `EVOLVE_PTC_UPSTREAM` at
 the real file in CI. 0.3.1 re-checked the fixture against the installed asar: `test/fixtures/ptc.patch.yml`
 and `@deepseek-ai/dsh-web-app/presets/ptc.patch.yml` are byte-identical (7099 bytes, 138 lines, sha256
 `838665E063DC8BCAB4CAF24E41EC848373C434DF4262FEB981306944E1CEC7FD`), and derivation inside a real
-Electron host produces 24 official rows → 25.
+Electron host produced 34 rows in 0.4.0 (official rows plus the execution group, evolve ask/task/sleep
+rows and the runtime row).
 
 ## Known limitations
 
+- **Execution environments**: `wsl`, `zsh` and Windows-native `bash` only run with `danger-full-access`;
+  every other sandbox mode is refused with an explicit error. `auto` on Windows resolves to PowerShell.
+  WSL and custom shells rely on the host sandbox service and their own executable being installed.
+- **Local HTTP route boundary**: `auth: 'anonymous'` and CORS `*` are present, but on host 0.2.2-rc.5 the
+  `dsh-client-connection` hook rejects cross-origin `Origin` headers with 403 during `webserver/authorize`; only
+  the same-origin DSH page and local clients without an `Origin` header can call the routes. Do not expose
+  the Harness port beyond loopback. Handlers validate required parameters (`sessionId` / `cwd`), cap POST
+  bodies at 64 KB and answer 400/500 on bad input. Page-level visual verification of the sidebar was not
+  completed here (no CDP backend was available).
+- `evolve_task` state is stored per session under `EVOLVE_ROOT`; completing a task writes
+  `PROJECT-CARDS.md` into the workspace. `evolve_sleep` depends on the host `goals` service being
+  available. `ask_user_question` `timeout: -1` is supported by the tool but rejected while the runtime
+  wait guard (`waitGuards: true`) is active.
 - Client-side changes need a page refresh; replacing an installed version needs an app restart. A link
   install reloads the new code, but a **running instance keeps the old logic** until reload or restart —
   the 0.3.1 self-check caught a stale instance still emitting the over-long payload (`invalid output`).

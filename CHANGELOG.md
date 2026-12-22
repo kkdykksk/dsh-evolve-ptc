@@ -8,15 +8,27 @@
 - **可选执行环境**：新增 `auto / WSL / PowerShell / Zsh / Bash` 选择；经 `environment / host / adapt /
   reachable / mapped-shell` 解析宿主环境并探测能力，缺失时优雅降级；`environment-row` 提示行写入派生结果。
 - **可中断交互与等待**：`ask-tool` 接管官方 `tool-ask-user`（保留工具名与参数，回答附问题/选项 id 与
-  用户看到的选项文字）；`wrap-tool` 包装 shell 工具、`task-tool` 承接任务卡工具、`deep-sleep` 实现
+  用户看到的选项文字；超时后才到达的回答也会在写入用户消息前按 `callId` 补回原选项 id）；`wrap-tool` 包装 shell 工具、`task-tool` 承接任务卡工具、`deep-sleep` 实现
   host-goal 深度休眠；jobs 前台/后台可中断。
 - **任务卡与验收**：`task-card` 提供任务卡读写、验收检查、卡片渲染与待验收清单。
 - **项目功能卡**：`project-cards` 在工作区维护 `PROJECT-CARDS.md` 功能卡，支持读取、追加与渲染。
 - **会话侧边栏**：`session-activity` / `session-util` 汇总环境、子 agent、后台 job、输出文件、SSH 与工具状态。
 - **本地 HTTP 路由**：`routes.mjs` 提供未鉴权本地路由（`/evolve-ptc/status`、`/task/view`、`/task/check`、
-  `/project/cards`、`/cards/received`），请求体上限 64KB，仅用于本机。
-- **自检与回归**：`scripts/check.mjs` 新增 16 个模块语法检查与执行环境行 / 任务卡工具行断言；
-  `test/derive-regression.mjs` 扩充上游增删改名回归。`npm test` 全绿（10 段横幅 + 8 回归，0 失败）。
+  `/project/cards`、`/cards/received`），请求体上限 64KB，仅用于本机。宿主 0.2.2-rc.5 的
+  `dsh-client-connection` 会在 `webserver/authorize` 拦截跨源 `Origin`（403），因此同源页面与无 `Origin`
+  的本机客户端可用，其它源的浏览器页面不可直接调用。
+- **真实宿主加载修复**：真实 Harness 实例加载 0.4.0 时暴露并修掉四类问题——
+  `ask-tool` / `task-tool` / `deep-sleep` 的 `output.schema` 由 `{type:'object'}` 改为 `{type:'json'}`
+  （宿主校验器要求 `type:'object'` 显式声明布尔 `additionalProperties`）；`wrap-tool` 与 `executor` 的
+  `apply` 不再返回 Cordis fiber（只 `await` 不返回），消除 `Invalid effect`；`routes` 改为
+  `child.effect(() => () => dispose(), ...)`，`task-tool` 的 `ctx.effect` 改为返回清理函数，修掉
+  Cordis 立即调用回调导致注册后当场反注册的问题；`routes` 全部显式 `auth: 'anonymous'`，免 DSH 凭据访问；但跨源浏览器请求仍受宿主
+  `webserver/authorize` 的 Host/Origin 围栏限制（403）。侧边栏新增任务卡区（轮询 `/evolve-ptc/task/view`）。
+- **自检与回归**：`scripts/check.mjs` 新增 16 个模块语法检查、执行环境行 / 任务卡工具行断言，并在
+  第 10 段接入 `test/features-regression.mjs`（60 项，覆盖 ask/task/sleep 工具定义与行为、pending 晚到回答补选项 id、路由
+  匿名鉴权 / CORS / dispose、执行环境解析、executor/wrap-tool 的 effect 契约）；`test/derive-regression.mjs`
+  扩充上游增删改名回归（25 例）。`npm test` 全绿（10 段横幅 + 8 组回归，0 失败），运行中宿主热重载后
+  `/evolve-ptc/status` 返回 200、无 broken 行。
 
 ## 0.3.1 — 第二轮：按 `REMAINING-BUGS-0.3.1.md` §4 拍板修复
 
