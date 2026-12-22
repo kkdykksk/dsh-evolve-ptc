@@ -157,8 +157,10 @@ if (ptcUpstream.text) {
     if (definition.id !== PRESET_ID) fail(`预设 id 应为 ${PRESET_ID}`, '检查 derive.mjs');
     if (definition.order !== PRESET_ORDER) fail(`预设 order 应为 ${PRESET_ORDER}`, '检查 derive.mjs');
     if (!definition.name || !definition.description) fail('预设缺 name/description', '花名册会显示不出来');
+    const flattenRows = rows => rows.flatMap(row => (row && row.group === true && Array.isArray(row.config) ? [row, ...flattenRows(row.config)] : [row]));
+    const allRows = flattenRows(definition.plugins);
     const seen = new Set();
-    for (const row of definition.plugins) {
+    for (const row of allRows) {
       if (!row || typeof row !== 'object') {
         fail('预设里出现非对象行', '检查派生逻辑');
         continue;
@@ -167,20 +169,42 @@ if (ptcUpstream.text) {
       else if (seen.has(row.id)) fail(`预设行 id 重复：${row.id}`, '派生时去重');
       else seen.add(row.id);
       if (!row.name && row.group !== true) fail(`预设行 ${row.id} 缺 name 且不是 group`, '检查派生逻辑');
+      if (row.group === true && (row.name !== 'cordis:group' || !Array.isArray(row.config))) fail(`group 行 ${row.id} 必须 name=cordis:group 且 config 是数组`, '检查派生逻辑');
     }
     const prefix = definition.plugins.find(row => String(row.name ?? '').includes('dsh-persona'))?.config?.prefix ?? '';
     const contractKeywords = ['DeepSeek', 'Token 预算无限', '完整推理链', '多 agent', '5–20 分钟', '>20 分钟', 'job_output', '进度必须可见'];
     for (const keyword of contractKeywords) if (!prefix.includes(keyword)) fail(`工作契约缺关键条款「${keyword}」`, '检查 persona.mjs 的 buildContract');
     if (config.strictSurface && prefix.includes('创造模式')) fail('strictSurface 下人设应只有一份工作契约', '检查 composePersonaPrefix');
     const runtimeRow = definition.plugins.find(row => row.id === RUNTIME_ROW_ID);
-    // 官方行只被覆写 config：工具名/参数/调用接口保持原样，不追加任何工具行。
-    if (config.strictSurface && definition.plugins.length !== derived.official.plugins.length + 1) fail('strictSurface 下派生结果追加了额外工具行', '检查 composeDefinition 的 applyCreationAdditions 分支');
-    const shellRows = definition.plugins.filter(row => /dsh-tool-(?:bash|pwsh)$/.test(String(row.name ?? '')));
-    if (shellRows.length > 0 && !shellRows.every(row => row.config?.promoteOnTimeout === true && row.config?.enableRunInBackground === true)) fail('shell 行没有打开超时转后台（promoteOnTimeout）', '检查 applyWaitPolicy');
-    const jobsRow = definition.plugins.find(row => /dsh-tool-jobs/.test(String(row.name ?? '')));
+    const officialShellRows = derived.official.plugins.filter(row => /dsh-tool-(?:bash|pwsh)$/u.test(String(row.name ?? '')));
+    const officialAskRows = derived.official.plugins.filter(row => /dsh-tool-ask-user$/u.test(String(row.name ?? '')));
+    // strictSurface 不追加创造模式行；核心行仍然注入（execution 组 + ask/task/sleep + runtime）。
+    const expectedTopRows = derived.official.plugins.length - officialShellRows.length - officialAskRows.length + 5;
+    if (config.strictSurface && definition.plugins.length !== expectedTopRows) fail(`strictSurface 下行数应为官方 - ${officialShellRows.length} - ${officialAskRows.length} + 5（execution 组+ask/task/sleep+runtime），实际 ${definition.plugins.length}，官方 ${derived.official.plugins.length}`, '检查 composeDefinition');
+    const wrappers = allRows.filter(row => row.name === 'dsh-evolve-ptc/wrap-tool');
+    const execGroup = definition.plugins.find(row => row.id === 'execution' && row.group === true);
+    const executorRow = allRows.find(row => row.id === 'evolve-executor');
+    if (officialShellRows.length > 0) {
+      if (!execGroup || execGroup.isolate?.shell !== true) fail('派生结果缺隔离 shell 的 execution 组', '检查 applyExecutionEnvironment');
+      if (wrappers.length !== 1) fail(`execution 组应只有一条 wrap-tool shell 行（实际 ${wrappers.length}）`, '检查 applyExecutionEnvironment');
+      if (!wrappers.every(row => row.config?.options?.promoteOnTimeout === true && row.config?.options?.enableRunInBackground === true)) fail('shell 工具没有打开超时转后台（promoteOnTimeout/enableRunInBackground）', '检查 applyExecutionEnvironment');
+      const fgMs = config.foregroundSeconds * 1000;
+      const executorOk = executorRow?.name === '@deepseek-ai/dsh-pwsh-sandbox'
+        ? executorRow.config?.timeoutMs === fgMs && executorRow.config?.maxTimeoutMs === fgMs
+        : executorRow?.name === 'dsh-evolve-ptc/executor'
+          && executorRow.config?.options?.timeoutMs === fgMs && executorRow.config?.options?.maxTimeoutMs === fgMs;
+      if (!executorOk) fail(`execution 组的执行器超时没有夹到 foregroundSeconds（${fgMs}ms）`, '检查 applyExecutionEnvironment');
+      if (!allRows.some(row => row.id === 'evolve-execution-environment' && row.name === 'dsh-evolve-ptc/environment-row')) fail('派生结果缺执行环境提示行', '检查 applyExecutionEnvironment');
+    }
+    const jobsRow = allRows.find(row => /dsh-tool-jobs/.test(String(row.name ?? '')));
     if (jobsRow && (jobsRow.config?.waitTimeoutMs !== config.foregroundSeconds * 1000 || jobsRow.config?.maxWaitTimeoutMs !== config.foregroundSeconds * 1000)) fail('tool-jobs 行的单次等待上限没有继承 foregroundSeconds', '检查 applyWaitPolicy');
-    const askRow = definition.plugins.find(row => /dsh-tool-ask-user/.test(String(row.name ?? '')));
-    if (askRow && (askRow.config?.mode !== 'timed' || askRow.config?.timeout !== config.askTimeoutSeconds)) fail('tool-ask-user 行没有切到限时模式', '检查 applyWaitPolicy');
+    const officialAskRow = allRows.find(row => /dsh-tool-ask-user$/u.test(String(row.name ?? '')) || String(row.config?.upstream ?? '').includes('dsh-tool-ask-user'));
+    if (officialAskRow) fail('官方 tool-ask-user 行未被自带提问工具接管', '检查 applyWaitPolicy');
+    const askRow = definition.plugins.find(row => row.id === 'evolve-ask');
+    if (!askRow || askRow.name !== 'dsh-evolve-ptc/ask-tool' || askRow.config?.askTimeoutSeconds !== config.askTimeoutSeconds) fail('自带 ask_user_question 行缺失或超时配置不对', '检查 addEvolveRows');
+    if (!definition.plugins.some(row => row.id === 'evolve-task' && row.name === 'dsh-evolve-ptc/task-tool')) fail('派生结果缺任务卡工具行', '检查 addEvolveRows');
+    if (!definition.plugins.some(row => row.id === 'evolve-sleep' && row.name === 'dsh-evolve-ptc/sleep-tool')) fail('派生结果缺深睡工具行', '检查 addEvolveRows');
+    if (runtimeRow && (runtimeRow.config?.askTool !== 'ask_user_question' || runtimeRow.config?.taskTool !== 'evolve_task' || runtimeRow.config?.sleepTool !== 'evolve_sleep')) fail('runtime 行缺 ask/task/sleep 工具约定', '检查 composeDefinition');
     if (runtimeRow && runtimeRow.config?.contractFallback !== false) note('persona 行缺失：工作契约由运行时段兜底注入');
     if (!runtimeRow) fail(`预设里没有运行时行 ${RUNTIME_ROW_ID}`, '检查 composeDefinition');
     else if (runtimeRow.name !== 'dsh-evolve-ptc/runtime') fail('运行时行 name 应为 dsh-evolve-ptc/runtime', '检查 composeDefinition');
@@ -192,7 +216,7 @@ if (ptcUpstream.text) {
         note('没有 tool-cordis 行（宿主未安装或 asar 不可解析时属正常降级，创造模式仍可用文件+命令）');
       }
     }
-    const operations = definition.plugins.filter(row => ['tool-bash', 'tool-pwsh'].includes(row.id));
+    const operations = allRows.filter(row => ['tool-bash', 'tool-pwsh'].includes(row.id) || row.name === 'dsh-evolve-ptc/wrap-tool');
     if (operations.length === 0) fail('派生结果里一条 shell 行都没有', '官方文档形状变了？检查 parsePatchDocument');
   }
 }

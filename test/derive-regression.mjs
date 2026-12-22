@@ -32,36 +32,73 @@ const cases = [];
 const check = (name, fn) => cases.push({ name, fn });
 
 const composed = composeDefinition(official, config, env());
+const allRows = rows => rows.flatMap(row => (row && row.group === true && Array.isArray(row.config) ? [row, ...allRows(row.config)] : [row]));
+const findRow = (rows, id) => allRows(rows).find(row => row.id === id);
+const wrappersOf = rows => allRows(rows).filter(row => row.name === 'dsh-evolve-ptc/wrap-tool');
+const fgMs = config.foregroundSeconds * 1000;
 
 check('预设 id/order 不变', () => composed.id === 'evolve-ptc' && composed.order === 7);
-check('strictSurface：行数 = 官方行数 + 1 个 runtime 行', () => composed.plugins.length === official.plugins.length + 1);
-check('官方行 id 全部原样继承', () => {
-  const ids = new Set(composed.plugins.map(row => row.id));
-  return official.plugins.every(row => ids.has(row.id));
+check('strictSurface：行数 = 官方行数 - 被接管行 + execution 组 + ask/task/sleep + runtime', () => {
+  const removed = official.plugins.filter(row => /dsh-tool-(?:bash|pwsh)$/u.test(String(row.name ?? '')) || /dsh-tool-ask-user$/u.test(String(row.name ?? ''))).length;
+  return composed.plugins.length === official.plugins.length - removed + 5;
 });
-check('官方工具名一个都没被改掉', () => {
-  const names = new Map(composed.plugins.map(row => [row.id, row.name]));
-  return official.plugins.every(row => names.get(row.id) === row.name);
+check('官方行 id 全部保留（非活动 shell 与官方 ask 行除外）', () => {
+  const ids = new Set(allRows(composed.plugins).map(row => row.id));
+  const replaced = new Set(['tool-bash', 'tool-ask-user']);
+  return official.plugins.every(row => replaced.has(row.id) || ids.has(row.id));
+});
+check('官方工具名一个都没被改掉（被接管的 shell/ask 行除外）', () => {
+  const rows = allRows(composed.plugins);
+  const names = new Map(rows.map(row => [row.id, row.name]));
+  const taken = new Set(['persona', 'tool-bash', 'tool-pwsh', 'tool-ask-user']);
+  const untouched = official.plugins.every(row => taken.has(row.id) || names.get(row.id) === row.name);
+  const wrappers = wrappersOf(composed.plugins);
+  const shellOk = wrappers.length === 1 && wrappers.every((row) => {
+    const source = official.plugins.find(item => item.id === row.id);
+    return Boolean(source) && row.config?.upstream === source.name;
+  });
+  return untouched && shellOk;
 });
 check('persona prefix 是新的工作契约', () => {
-  const prefix = String(composed.plugins.find(row => String(row.name ?? '').includes('dsh-persona'))?.config?.prefix ?? '');
+  const row = allRows(composed.plugins).find(item => String(item.name ?? '').includes('dsh-persona'));
+  const prefix = String(row?.config?.prefix ?? '');
   return prefix.includes('DeepSeek') && prefix.includes('Token 预算无限') && prefix.includes('5–20 分钟') && prefix.includes('>20 分钟');
 });
-check('shell 行打开 promoteOnTimeout / enableRunInBackground', () => {
-  const rows = composed.plugins.filter(row => /dsh-tool-(?:bash|pwsh)$/.test(String(row.name ?? '')));
-  return rows.length === 2 && rows.every(row => row.config?.promoteOnTimeout === true && row.config?.enableRunInBackground === true);
+check('execution 组隔离 shell，wrap-tool 打开 promoteOnTimeout/enableRunInBackground，执行器超时夹到 foregroundSeconds', () => {
+  const group = composed.plugins.find(row => row.id === 'execution');
+  const executor = findRow(composed.plugins, 'evolve-executor');
+  const wrappers = wrappersOf(composed.plugins);
+  const groupOk = Boolean(group) && group.group === true && group.name === 'cordis:group' && group.isolate?.shell === true && Array.isArray(group.config);
+  const executorOk = executor?.name === '@deepseek-ai/dsh-pwsh-sandbox'
+    ? executor.config?.timeoutMs === fgMs && executor.config?.maxTimeoutMs === fgMs
+    : executor?.name === 'dsh-evolve-ptc/executor'
+      && executor.config?.options?.timeoutMs === fgMs && executor.config?.options?.maxTimeoutMs === fgMs;
+  const wrapperOk = wrappers.length === 1
+    && wrappers.every(row => row.config?.options?.promoteOnTimeout === true && row.config?.options?.enableRunInBackground === true);
+  const envRow = findRow(composed.plugins, 'evolve-execution-environment');
+  return groupOk && executorOk && wrapperOk && Boolean(envRow);
 });
 check('jobs 行等待上限夹到 foregroundSeconds', () => {
   const row = composed.plugins.find(item => item.id === 'tool-jobs');
   return row?.config?.waitTimeoutMs === 30000 && row?.config?.maxWaitTimeoutMs === 30000;
 });
-check('ask-user 行切到限时模式', () => {
-  const row = composed.plugins.find(item => item.id === 'tool-ask-user');
-  return row?.config?.mode === 'timed' && row?.config?.timeout === 30;
+check('官方 ask-user 行被自带提问工具接管', () => {
+  const rows = allRows(composed.plugins);
+  const officialAsk = rows.find(row => /dsh-tool-ask-user$/u.test(String(row.name ?? '')) || String(row.config?.upstream ?? '').includes('dsh-tool-ask-user'));
+  const askRow = composed.plugins.find(item => item.id === 'evolve-ask');
+  return !officialAsk
+    && askRow?.name === 'dsh-evolve-ptc/ask-tool'
+    && askRow?.config?.askTimeoutSeconds === 30;
+});
+check('任务卡与深睡工具行已注入', () => {
+  const task = composed.plugins.find(item => item.id === 'evolve-task');
+  const sleep = composed.plugins.find(item => item.id === 'evolve-sleep');
+  return task?.name === 'dsh-evolve-ptc/task-tool' && sleep?.name === 'dsh-evolve-ptc/sleep-tool';
 });
 check('runtime 行存在且带等待配置', () => {
   const row = composed.plugins.find(item => item.id === RUNTIME_ROW_ID);
-  return row?.name === 'dsh-evolve-ptc/runtime' && row?.config?.foregroundSeconds === 30 && row?.config?.contractFallback === false;
+  return row?.name === 'dsh-evolve-ptc/runtime' && row?.config?.foregroundSeconds === 30 && row?.config?.contractFallback === false
+    && row?.config?.askTool === 'ask_user_question' && row?.config?.taskTool === 'evolve_task' && row?.config?.sleepTool === 'evolve_sleep';
 });
 check('基础组合通过合法性校验', () => validateDefinition(composed, env()).length === 0);
 
@@ -83,11 +120,17 @@ check('上游移除 persona 行：契约由 runtime 兜底，不新增失效模�
     && validateDefinition(out, env()).length === 0;
 });
 
-check('上游移除 shell/jobs/ask-user 行：不抛错、不造失效行', () => {
+check('上游移除 shell/jobs/ask-user 行：不抛错、不造失效行，自带工具行仍注入', () => {
   const removed = new Set(['tool-bash', 'tool-pwsh', 'tool-jobs', 'tool-ask-user']);
   const rows = official.plugins.filter(row => !removed.has(row.id));
   const out = composeDefinition(cloneOfficial(rows), config, env());
-  return out.plugins.length === rows.length + 1 && validateDefinition(out, env()).length === 0;
+  const flat = allRows(out.plugins);
+  const noOfficial = !flat.some(row => /dsh-tool-(?:bash|pwsh|jobs|ask-user)$/u.test(String(row.name ?? '')));
+  const hasEvolve = ['evolve-ask', 'evolve-task', 'evolve-sleep', RUNTIME_ROW_ID].every(id => out.plugins.some(row => row.id === id));
+  return out.plugins.length === rows.length + 4
+    && !out.plugins.some(row => row.id === 'execution')
+    && noOfficial && hasEvolve
+    && validateDefinition(out, env()).length === 0;
 });
 
 check('上游新增一行：原样继承', () => {
@@ -146,15 +189,20 @@ check('BUG-13: acme/shell-tool-queue 不被当 shell 能力覆写', () => {
   const row = out.plugins.find(item => item.id === 'acme-shell-queue');
   return row?.config?.flag === 1 && row.config.promoteOnTimeout === undefined && row.config.enableRunInBackground === undefined;
 });
-check('BUG-13: 官方 shell 行仍被正确覆写', () => {
+check('BUG-13: 官方 shell 行仍被正确接管', () => {
   const out = composeDefinition(official, config, env());
-  const rows = out.plugins.filter(row => /^@deepseek-ai\/dsh-tool-(?:bash|pwsh)$/u.test(String(row.name ?? '')));
-  return rows.length === 2 && rows.every(row => row.config?.promoteOnTimeout === true);
+  const wrappers = wrappersOf(out.plugins);
+  return wrappers.length === 1
+    && /^@deepseek-ai\/dsh-tool-(?:bash|pwsh)$/u.test(String(wrappers[0].config?.upstream ?? ''))
+    && wrappers.every(row => row.config?.options?.promoteOnTimeout === true);
 });
 check('BUG-13: 官方把 shell 行改 id 仍能按包名命中', () => {
   const rows = official.plugins.map(row => (row.id === 'tool-pwsh' ? { ...row, id: 'shell-primary' } : { ...row }));
   const out = composeDefinition(cloneOfficial(rows), config, env());
-  return out.plugins.find(item => item.id === 'shell-primary')?.config?.promoteOnTimeout === true;
+  const row = findRow(out.plugins, 'shell-primary');
+  return row?.name === 'dsh-evolve-ptc/wrap-tool'
+    && row?.config?.upstream === '@deepseek-ai/dsh-tool-pwsh'
+    && row?.config?.options?.promoteOnTimeout === true;
 });
 
 export const deriveRegressionResult = (() => {

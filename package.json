@@ -1,7 +1,7 @@
 {
   "name": "dsh-evolve-ptc",
-  "version": "0.3.1",
-  "description": "DeepSeek Harness agent-mode plugin: keeps the official PTC tool surface and call interface intact, replaces only the persona with a DeepSeek work contract (unlimited token budget, maximum-depth reasoning with the full chain of thought, multi-AI-tool and multi-agent verification, time-tiered execution), and enforces wait limits in code by wrapping the official command, job and question tools. Derives from the installed Harness PTC preset at load time, so upstream additions, removals and renames never break existing sessions.",
+  "version": "0.4.0",
+  "description": "DeepSeek Harness agent-mode plugin: derives the official PTC preset at load time (inheriting upstream additions, removals and renames), replaces the persona with the DeepSeek work contract, enforces wait limits in code, and adds selectable execution environments (auto/WSL/PowerShell/Zsh/Bash), interruptible asks/jobs, bidirectional question cards (option ids + labels), task cards with acceptance checks, workspace PROJECT-CARDS.md feature cards, host-goal deep sleep, a side panel (environment/subagents/background jobs/output files/SSH/tool state) and unauthenticated local HTTP routes.",
   "type": "module",
   "keywords": [
     "dsh-plugin",
@@ -41,6 +41,14 @@
     ".": "./lib/index.mjs",
     "./runtime": "./lib/runtime.mjs",
     "./creation": "./lib/creation.mjs",
+    "./executor": "./lib/executor.mjs",
+    "./wrap-tool": "./lib/wrap-tool.mjs",
+    "./environment-row": "./lib/environment-row.mjs",
+    "./ask-tool": "./lib/ask-tool.mjs",
+    "./task-tool": "./lib/task-tool.mjs",
+    "./sleep-tool": "./lib/deep-sleep.mjs",
+    "./routes": "./lib/routes.mjs",
+    "./environment": "./lib/environment.mjs",
     "./client": "./lib/client.js",
     "./icon": "./assets/icon.png",
     "./locale/*.json": "./locale/*.json",
@@ -57,7 +65,7 @@
   ],
   "scripts": {
     "test": "node scripts/check.mjs",
-    "check": "node --check lib/index.mjs && node --check lib/derive.mjs && node --check lib/runtime.mjs && node --check lib/state.mjs && node --check lib/creation.mjs && node --check lib/creation-templates.mjs && node --check lib/install.mjs && node --check lib/config.mjs && node --check lib/resolve.mjs && node --check lib/paths.mjs && node --check lib/persona.mjs && node --check lib/waits.mjs && node --check lib/pause-lint.mjs && node --check lib/client.js"
+    "check": "node --check lib/index.mjs && node --check lib/derive.mjs && node --check lib/runtime.mjs && node --check lib/state.mjs && node --check lib/creation.mjs && node --check lib/creation-templates.mjs && node --check lib/install.mjs && node --check lib/config.mjs && node --check lib/resolve.mjs && node --check lib/paths.mjs && node --check lib/persona.mjs && node --check lib/waits.mjs && node --check lib/pause-lint.mjs && node --check lib/client.js && node --check lib/environment.mjs && node --check lib/host.mjs && node --check lib/adapt.mjs && node --check lib/reachable.mjs && node --check lib/mapped-shell.mjs && node --check lib/executor.mjs && node --check lib/environment-row.mjs && node --check lib/wrap-tool.mjs && node --check lib/session-util.mjs && node --check lib/project-cards.mjs && node --check lib/task-card.mjs && node --check lib/ask-tool.mjs && node --check lib/task-tool.mjs && node --check lib/deep-sleep.mjs && node --check lib/routes.mjs && node --check lib/session-activity.mjs"
   },
   "dependencies": {
     "js-yaml": "^4.3.2"
