@@ -42,11 +42,7 @@ override file. Run `node scripts/check.mjs` for the local self-check.
   read / check / complete` plus `project_read / project_card`), numbers acceptance items `A1…`, requires
   every acceptance item done before `complete`, and writes `PROJECT-CARDS.md` to the workspace;
   `evolve_sleep` (`start / status / pause / resume / complete`) drives a host goal through `ctx.goals`. Answers arriving after the ask timeout are enriched with the original option ids before the host stores the reply (`option_ids: true`, `answer_ids`, `selected_options`); the sidebar task-card section polls `/evolve-ptc/task/view` for objective, constraints, acceptance and evidence.
-- **Local HTTP routes**: `/evolve-ptc/status`, `/evolve-ptc/task/view`, `/evolve-ptc/task/check`,
-  `/evolve-ptc/project/cards`, `/evolve-ptc/cards/received` are exact routes with `auth: 'anonymous'`,
-  CORS `*`, OPTIONS 204 and a 64 KB POST body limit; loopback use only. On host 0.2.2-rc.5 the
-  `dsh-client-connection` hook rejects cross-origin `Origin` headers with 403 from `webserver/authorize`, so
-  same-origin pages and local clients without an `Origin` header can call them, other-origin pages cannot.
+- **Local HTTP routes** require same-origin loopback access from 0.5.0 onward. See [the seven endpoints](INTEGRATION.md).
 - **Host compatibility**: tool outputs declare `{ type: 'json' }` (the host rejects `{ type: 'object' }`
   without an explicit boolean `additionalProperties`); plugin `apply` awaits its fiber and returns
   nothing (`Invalid effect` otherwise); `ctx.effect` callbacks are wrapped as `() => () => cleanup()`

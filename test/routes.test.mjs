@@ -75,6 +75,14 @@ test('local HTTP, concurrency, project boundaries and receipts', async t => {
   assert(!existsSync(join(other, 'PROJECT-CARDS.md')));
   assert.equal((await post(ROUTES.cardReceived, { sessionId, card: 1 })).status, 200);
   assert.equal((await get(ROUTES.cardReceived + '?sessionId=' + sessionId).then(r => r.json())).received[0].card, 1);
+  for (let i = 0; i < 70; i++) {
+    const response = await post(ROUTES.cardReceived, { sessionId: 'large', i, data: 'a'.repeat(62000) });
+    assert.equal(response.status, 200);
+    await response.arrayBuffer();
+  }
+  const large = await get(ROUTES.cardReceived + '?sessionId=large').then(r => r.json());
+  assert(large.received.length < 70);
+  assert.equal(large.received.at(-1).i, 69);
   handle.dispose();
   assert.equal(routes.size, 0);
   assert.equal(handle.installed, false);

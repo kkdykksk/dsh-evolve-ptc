@@ -40,9 +40,7 @@
   complete` 以及 `project_read / project_card`），验收项自动编号 `A1…`，全部 done 才允许 `complete`，
   并把 `PROJECT-CARDS.md` 写入工作区；`evolve_sleep`（`start / status / pause / resume / complete`）通过
   `ctx.goals` 驱动宿主 goal。超时后才到达的提问回答会在宿主写入用户消息前按 `callId` 补回原选项 id（`option_ids: true`、`answer_ids`、`selected_options`）；侧边栏任务卡区轮询 `/evolve-ptc/task/view` 展示目标、约束、验收与证据。
-- **本地 HTTP 路由**：`/evolve-ptc/status`、`/evolve-ptc/task/view`、`/evolve-ptc/task/check`、
-  `/evolve-ptc/project/cards`、`/evolve-ptc/cards/received` 均为精确路由，带 `auth: 'anonymous'`、CORS `*`、
-  OPTIONS 204 与 64KB POST 体上限，仅用于本机。宿主 0.2.2-rc.5 的 `dsh-client-connection` 在 `webserver/authorize` 拦截跨源 `Origin`（403），所以同源页面与无 `Origin` 的本机客户端可用，其它源页面不可直接调用。
+- **本地 HTTP 路由** 自 0.5.0 起限定回环与同源访问。七个接口与错误处理见[接口说明](INTEGRATION.md)。
 - **宿主兼容**：工具输出 schema 声明 `{ type: 'json' }`（宿主拒绝未显式带布尔 `additionalProperties` 的
   `{ type: 'object' }`）；插件 `apply` 只 `await` fiber 不返回（否则 `Invalid effect`）；`ctx.effect` 的
   回调写成 `() => () => cleanup()`，因为 Cordis 会立即调用回调获取 disposer。

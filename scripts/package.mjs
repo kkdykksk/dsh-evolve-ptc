@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -51,6 +51,14 @@ try {
     }
     archives.push(hash(archive) + '  ' + folder + '/' + meta.filename);
     console.log('Verified', archive, meta.files.length, 'files');
+  }
+  for (const guide of ['docs/START-HERE.md', 'README.md', 'README.zh.md', 'docs/LOCAL-ACCEPTANCE.zh.md', 'docs/INTEGRATION.md', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'CHANGELOG.md']) {
+    const dest = guide === 'docs/START-HERE.md' ? 'START-HERE.md' : guide;
+    mkdirSync(join('dist/packages', dest, '..'), { recursive: true });
+    if (dest === 'START-HERE.md') {
+      const guideText = readFileSync(guide, 'utf8').replaceAll('](../README', '](README').replace('](LOCAL-', '](docs/LOCAL-');
+      writeFileSync(join('dist/packages', dest), guideText);
+    } else copyFileSync(guide, join('dist/packages', dest));
   }
   writeFileSync('dist/packages/SHA256SUMS', archives.join('\n') + '\n');
 } finally {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { formatHandoff } from '../lib/handoff.mjs';
 import { apply } from '../lib/runtime.mjs';
 import { appendLedger, ledgerState, readLedger } from '../lib/state.mjs';
 import { checkAcceptance, createTask } from '../lib/task-card.mjs';
@@ -136,4 +137,14 @@ test('out-of-order results match call ids, and replayed receipts do not advance 
   await step(a);
   assert.match(guard(calls[0]), /硬拦截/);
   assert.equal(guard({ name: 'write' }, session('b')), undefined);
+});
+
+test('paused and terminal handoffs never present historical steps as instructions', () => {
+  for (const [status, label] of Object.entries({ paused: '已暂停', cancelled: '已取消', completed: '已完成' })) {
+    const text = formatHandoff({ steps: [{ status: 'open', title: 'old step' }] }, {
+      status, reason: 'token=PRIVATE', objective: 'demo', acceptance: [{ id: 'A1', status: 'pending' }],
+    });
+    assert.ok(text.includes(label));
+    assert.doesNotMatch(text, /下一步|进行中|PRIVATE/);
+  }
 });
