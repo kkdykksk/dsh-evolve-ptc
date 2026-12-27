@@ -1,0 +1,55 @@
+{
+  "name": "dsh-deep-ptc-tui",
+  "version": "3.5.0-tui",
+  "description": "Deep PTC for dsh-TUI. Review task changes, answer cards, pause or resume work, and track project rules and acceptance evidence from the terminal.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "dsh-plugin.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "dsh-deep-ptc-mode": "3.5.0",
+    "@deepseek-ai/schemastery": "^3.18.4"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "lishize20040802-rgb",
+    "email": "lishize20040802@gmail.com",
+    "url": "https://github.com/lishize20040802-rgb"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode.git",
+    "directory": "tui"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-tui",
+    "terminal",
+    "task-cards",
+    "project-cards",
+    "agent-preset",
+    "deep-ptc"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check-manifest.mjs"
+  }
+}

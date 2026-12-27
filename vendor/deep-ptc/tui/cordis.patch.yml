@@ -1,0 +1,16 @@
+# dsh-deep-ptc-tui — the terminal parallel of dsh-deep-ptc-mode.
+#
+# One shared kernel, two compositions. This patch inserts the same core row the normal
+# package inserts (dsh-deep-ptc-mode) with surface: tui, which skips the desktop/web-only
+# layers (notices, sounds, the DSH Go mirror, web routes and the virtual DSH), then adds the
+# terminal surface: side panels, dialogs, the change-card scene and the status line.
+- insert:
+    - id: deep-ptc-settings
+      name: dsh-deep-ptc-mode
+      config:
+        surface: tui
+        environment: auto
+        wslDistribution: ''
+    - id: deep-ptc-tui
+      name: dsh-deep-ptc-tui
+      config: {}

@@ -1,0 +1,212 @@
+{
+  "name": "dsh-deep-ptc-mode",
+  "version": "3.5.0",
+  "description": "Deep PTC for DeepSeek Harness · Confirm, pause and cancel tasks, verify results with evidence, explore interactive cards, and coordinate Deep Group agents. Native session panel, project rules, deep sleep, virtual DSH and 20 on-demand skills.",
+  "type": "module",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "agent-preset",
+    "ptc",
+    "agent-team",
+    "subagent",
+    "clarification",
+    "task-cards",
+    "context-engineering",
+    "background-jobs",
+    "plugin-compatibility",
+    "preset-compatibility",
+    "dsh-ops",
+    "creative-mode",
+    "virtual-dsh",
+    "tool-cooperation",
+    "official-ptc-fallback",
+    "ssh",
+    "side-panel",
+    "alert-sounds",
+    "deep-sleep",
+    "deep-group",
+    "skill-management",
+    "unattended-run",
+    "interactive-cards",
+    "session-panel"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "lishize20040802-rgb",
+    "email": "lishize20040802@gmail.com",
+    "url": "https://github.com/lishize20040802-rgb"
+  },
+  "contributors": [
+    {
+      "name": "Freezecatmeow",
+      "url": "https://github.com/Freezecatmeow"
+    },
+    {
+      "name": "GYT-Lucas",
+      "url": "https://github.com/GYT-Lucas"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode.git"
+  },
+  "homepage": "https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode#readme",
+  "bugs": {
+    "url": "https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib",
+    "locale",
+    "compatibility.json",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "assets/icon.png",
+    "TEST_REPORT.md",
+    "COMPATIBILITY.md",
+    "skills/deep-group-member",
+    "docs/model-workspace.zh.md",
+    "docs/deep-group-team.zh.md",
+    "docs/deep-group-team.md"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-client-ui-session-status"
+      ]
+    }
+  },
+  "main": "lib/index.mjs",
+  "exports": {
+    ".": "./lib/index.mjs",
+    "./executor": "./lib/environment/executor.mjs",
+    "./terminal": "./lib/environment/terminal.mjs",
+    "./jobs-tool": "./lib/environment/jobs-tool.mjs",
+    "./ask-user": "./lib/cards/ask-user.mjs",
+    "./guard": "./lib/environment/guard.mjs",
+    "./tool-compatibility": "./lib/tools/tool-compatibility.mjs",
+    "./tool-overrides": "./lib/tools/tool-overrides.mjs",
+    "./preset-compat": "./lib/preset/preset-compat.mjs",
+    "./skill-context": "./lib/skill/skill-context.mjs",
+    "./environment": "./lib/environment/environment.mjs",
+    "./lab": "./lib/creative/lab.mjs",
+    "./bundled-skills": "./lib/skill/bundled-skills.mjs",
+    "./skill-manager": "./lib/skill/skill-manager.mjs",
+    "./project-tool": "./lib/project/project-tool.mjs",
+    "./question-tool": "./lib/cards/question-tool.mjs",
+    "./task-tool": "./lib/tasks/task-tool-row.mjs",
+    "./presence": "./lib/interaction/presence.mjs",
+    "./virtual-dsh-tool": "./lib/creative/virtual-dsh-tool.mjs",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json",
+    "./creative-tool": "./lib/creative/creative-tool.mjs",
+    "./ptc-root": "./lib/tools/ptc-root.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "check": "node scripts/build-client.mjs --check && node scripts/check-live-update.mjs && node scripts/contract.mjs && node scripts/check.mjs",
+    "record:contract": "node scripts/contract.mjs --record",
+    "check:upstream": "node scripts/check.mjs --upstream",
+    "check:parity": "node scripts/check-parity.mjs",
+    "prepack": "npm run check && npm test",
+    "sync:snapshot": "node scripts/sync-snapshot.mjs",
+    "test:tui": "node --import ./scripts/tui-local.mjs --test tui/test/*.test.mjs",
+    "check:tui": "node tui/scripts/check-manifest.mjs",
+    "smoke:group": "node scripts/smoke-deep-group.mjs",
+    "check:team-e2e": "node scripts/check-team-e2e.mjs",
+    "check:group-system": "node scripts/check-group-system.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-base": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-locale": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-commands": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-web-app": ">=0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "^3.18.4",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-sandbox-policy": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-scope": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-store": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-tool-registry-ptc": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-session-status": ">=0.3.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-renderer": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-settings": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-slots": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-locale": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-web-app": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-base": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-commands": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-sandbox-policy": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-scope": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-session-store": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-skill": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tool-registry-ptc": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-session-status": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "js-yaml": "4.3.2"
+  },
+  "devDependencies": {
+    "@deepseek-ai/schemastery": "3.19.0",
+    "react": "18.3.1",
+    "react-test-renderer": "18.3.1"
+  }
+}

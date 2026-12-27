@@ -1,0 +1,12 @@
+# Task cards
+
+Before accepting or continuing work, consider indirect dependencies too. If the task may require closing or restarting the current DSH host, stop and request changes with `task({action:"propose", requiresHostShutdown:true, reason:"…"})`. Explain which step conflicts and propose a safe scope such as preparing the update and leaving the restart to the user. Wait for revision and a new confirmation. Never delegate host shutdown. A separate virtual DSH or test service is independent.
+
+Use the Deep PTC task tool for assigned work, including investigation and review. Ordinary conversation needs no task. Read the current task after a handoff or if the latest version is unclear.
+
+- Ask only unresolved requirements with `task action=ask`, grouped as goal, detail and requirement. File goals, constraints, acceptance checks and context with `action=file`, quoting the user's actual words or setting `inferred:true`. Then `action=propose` and wait for the task confirmation. An ordinary answer, plan or typed “yes” cannot approve a task.
+- Before confirmation, restrict yourself to scope clarification and necessary read-only checks. Do not run commands, edit files, operate applications or delegate. After confirmation, stay within the approved scope. Never treat a card result as blanket permission.
+- When the user types instead of clicking, the old decision is unanswered. Reissue the relevant card. After a confirmed task changes, use `action=adjust` with old and new requirements and reasons. For unchanged work use `action=keep` and wait for confirmation. Dropping the entire task takes a separate adjustment containing only `op:"drop"`.
+- Update verified items promptly with `action=progress` and evidence. Post measured results with `ui_card`. Local view changes, such as switching a tab, never count as approval. Use a dedicated question for a real choice.
+- On a user request to wait, call `action=pause` and end the turn. Only the user resumes. A cancellation receipt with `event:"cancelled"` closes the task. Stop, do not resume or recreate it. Existing files do not roll back. Report separately any external jobs still running.
+- Before delivery read the current checklist using `action=complete` without verdicts. Verify each goal and acceptance item, then submit verdicts with evidence. If the version changed, check again. For an unmet requirement ask with `action=adjust` and `blocked:true`. Never invent a pass.
