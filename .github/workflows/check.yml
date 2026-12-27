@@ -29,6 +29,7 @@ jobs:
       - run: npm test
       - run: npm run test:tui
       - run: npm run bundle
+      - run: node dist/full/bin/doctor.mjs --json --preset test/fixtures/ptc-0.4.0-rc.1.patch.yml
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
