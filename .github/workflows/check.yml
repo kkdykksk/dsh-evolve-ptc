@@ -33,7 +33,7 @@ jobs:
         if: runner.os == 'Linux'
         with:
           name: evolve-ptc-packages
-          path: dist/**/*.tgz
+          path: dist/packages/
           if-no-files-found: error
           retention-days: 14
   upstream:
@@ -66,4 +66,6 @@ jobs:
         working-directory: .reference
         run: |
           cp -R ../dist/full/deep/lib/. lib/
+          # Only change expected package specifiers in the replay copy. The original suite above is untouched.
+          sed -i -E 's@dsh-deep-ptc-mode/(terminal|executor|guard|jobs-tool|project-tool)\b@dsh-evolve-ptc/deep/\1@g' test/{card-runner,project-cards}.test.mjs
           node --test test/{attention,card-routes,card-runner,cards-ui,cards,creative-state,deep-group*,group-system*,panel-ui,project-*,skill-*,sleep-virtual-quota,task-*,tool-state-root,virtual-dsh}.test.mjs

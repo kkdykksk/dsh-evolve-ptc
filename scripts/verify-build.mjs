@@ -26,7 +26,7 @@ for (const row of rows) {
 }
 const clients = [];
 runInNewContext(read('lib/client.js'), {
-  window: { __ModuleLoader__: { load(module) { clients.push(module); } } },
+  window: { addEventListener() {}, removeEventListener() {}, __ModuleLoader__: { load(module) { clients.push(module); } } },
   console, setTimeout, clearTimeout, setInterval, clearInterval, URL, AbortController, TextEncoder,
 });
 assert.equal(clients.length, 1);
@@ -60,3 +60,31 @@ for (const version of ['0.3.0-rc.5', '0.4.0-rc.1']) {
 assert(inventory.size >= 10);
 for (const specifier of inventory) assert(require.resolve(specifier));
 console.log('%d matching preset/report pairs, %d resolved Deep modules, two settings rows and one client', cases, inventory.size);
+
+function mountClients(formsAvailable) {
+  const ids = new Set();
+  const stack = [];
+  const ctx = {
+    effect(fn) { const clean = fn(); if (typeof clean === 'function') stack.push(clean); },
+    get(key) { return this[key]; },
+    inject(keys, fn) { if (keys.every(k => this[k])) this.effect(() => fn(this)); },
+    locale: { bind: () => key => key, register: () => () => {} },
+    slots: {
+      inject: (_, fn) => fn(),
+      register(spec) {
+        if (spec.name !== 'settings.section') return () => {};
+        assert(!ids.has(spec.id));
+        ids.add(spec.id);
+        return () => ids.delete(spec.id);
+      },
+    },
+    configForms: formsAvailable ? { get() { return {}; }, whileServed: (_, fn) => fn() } : undefined,
+  };
+  client.apply(ctx);
+  assert.deepEqual([...ids].sort(), formsAvailable ? ['deep-ptc', 'evolve-ptc'] : ['evolve-ptc']);
+  for (const clean of stack.reverse()) clean();
+  assert.equal(ids.size, 0);
+}
+mountClients(true);
+mountClients(false);
+console.log('Settings registrations and disposal verified with both full and reduced host services');
