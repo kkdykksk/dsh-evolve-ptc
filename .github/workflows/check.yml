@@ -36,3 +36,31 @@ jobs:
           path: dist/**/*.tgz
           if-no-files-found: error
           retention-days: 14
+  upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: lishize20040802-rgb/dsh-deep-ptc-mode
+          ref: 91794f295644d8c090e8ad0de156c61660ff9889
+          path: .reference
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Test the exact upstream desktop distribution
+        working-directory: .reference
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Replay upstream feature tests with integrated server modules
+        working-directory: .reference
+        run: |
+          cp -R ../dist/full/deep/lib/. lib/
+          node --test test/{attention,card-routes,card-runner,cards-ui,cards,creative-state,deep-group*,group-system*,panel-ui,project-*,skill-*,sleep-virtual-quota,task-*,tool-state-root,virtual-dsh}.test.mjs

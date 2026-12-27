@@ -313,7 +313,7 @@ export async function runFeaturesRegression() {
         effect(callback, label) { const dispose = callback(); effectCalls.push({ label, dispose }); return dispose; },
       };
       injectCallbacks[0].callback(child);
-      check(handle.installed === true && registered.size === 5, 'webServer 就绪后注册 5 条路由且 effect 立即回调不会把路由当场注销');
+      check(handle.installed === true && registered.size === 7, 'webServer 就绪后注册 7 条路由且 effect 立即回调不会把路由当场注销');
       const routeList = [...registered.values()];
       check(routeList.every(route => route.kind === 'exact' && route.auth === 'anonymous' && typeof route.handler === 'function'), '每条路由都显式 auth:anonymous 且 handler 可用');
       const makeRes = () => {
@@ -327,22 +327,22 @@ export async function runFeaturesRegression() {
       };
       const statusRoute = registered.get(routes.ROUTES.status);
       const res = makeRes();
-      await statusRoute.handler({ method: 'GET', url: routes.ROUTES.status, headers: {} }, res);
+      await statusRoute.handler({ method: 'GET', url: routes.ROUTES.status, socket: { remoteAddress: '::1' }, headers: { host: 'localhost' } }, res);
       const body = JSON.parse(res.body());
-      check(res.statusCode === 200 && res.headers['access-control-allow-origin'] === '*' && body.ok === true && body.probe === 1 && body.auth === 'none' && Array.isArray(body.tasks), 'GET /evolve-ptc/status 返回 200 + CORS * + 状态 JSON');
+      check(res.statusCode === 200 && res.headers['access-control-allow-origin'] === undefined && body.ok === true && body.probe === 1 && body.auth === 'none' && Array.isArray(body.tasks), 'GET /evolve-ptc/status 返回 200 无跨域授权 + 状态 JSON');
       const preflight = makeRes();
-      await statusRoute.handler({ method: 'OPTIONS', url: routes.ROUTES.status, headers: {} }, preflight);
-      check(preflight.statusCode === 204 && preflight.headers['access-control-allow-origin'] === '*', 'OPTIONS 预检返回 204 + CORS *');
+      await statusRoute.handler({ method: 'OPTIONS', url: routes.ROUTES.status, socket: { remoteAddress: '::1' }, headers: { host: 'localhost' } }, preflight);
+      check(preflight.statusCode === 204 && preflight.headers['access-control-allow-origin'] === undefined, 'OPTIONS 预检返回 204 无跨域授权');
       const viewRoute = registered.get(routes.ROUTES.task);
       const missing = makeRes();
-      await viewRoute.handler({ method: 'GET', url: routes.ROUTES.task, headers: {} }, missing);
+      await viewRoute.handler({ method: 'GET', url: routes.ROUTES.task, socket: { remoteAddress: '::1' }, headers: { host: 'localhost' } }, missing);
       check(missing.statusCode === 400 && JSON.parse(missing.body()).error === 'sessionId is required', '无 sessionId 的 task/view 返回 400');
       handle.dispose();
       check(registered.size === 0 && effectCalls.length === 1 && typeof effectCalls[0].dispose === 'function', 'installRoutes.dispose 注销全部路由');
       const direct = new Map();
       const ctxDirect = { get(name) { return name === 'webServer' ? { register(route) { direct.set(route.path, route); return () => direct.delete(route.path); } } : undefined; } };
       const directHandle = routes.installRoutes(ctxDirect, {});
-      check(directHandle.installed === true && direct.size === 5, 'webServer 已就绪时同步注册 5 条匿名路由');
+      check(directHandle.installed === true && direct.size === 7, 'webServer 已就绪时同步注册 7 条匿名路由');
       directHandle.dispose();
       check(direct.size === 0, '同步注册的 dispose 注销全部路由');
     } catch (error) {
