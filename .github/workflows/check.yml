@@ -37,6 +37,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   upstream:
+    env:
+      # Upstream injects its own spawn mock but resolves a CLI path first.
+      DSH_DESKTOP_CLI: ${{ github.workspace }}/test/fixtures/dsh.mjs
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
