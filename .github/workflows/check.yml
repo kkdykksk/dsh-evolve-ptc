@@ -1,0 +1,29 @@
+name: Evolve checks
+on:
+  push:
+    branches: [main, 'feat/evolve-deep-3.5']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: evolve-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm pack --ignore-scripts --dry-run
