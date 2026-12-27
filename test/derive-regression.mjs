@@ -44,7 +44,7 @@ check('strictSurface：行数 = 官方行数 - 被接管行 + execution 组 + as
 });
 check('官方行 id 全部保留（非活动 shell 与官方 ask 行除外）', () => {
   const ids = new Set(allRows(composed.plugins).map(row => row.id));
-  const replaced = new Set(['tool-bash', 'tool-ask-user']);
+  const replaced = new Set([process.platform === 'win32' ? 'tool-bash' : 'tool-pwsh', 'tool-ask-user']);
   return official.plugins.every(row => replaced.has(row.id) || ids.has(row.id));
 });
 check('官方工具名一个都没被改掉（被接管的 shell/ask 行除外）', () => {
@@ -197,11 +197,11 @@ check('BUG-13: 官方 shell 行仍被正确接管', () => {
     && wrappers.every(row => row.config?.options?.promoteOnTimeout === true);
 });
 check('BUG-13: 官方把 shell 行改 id 仍能按包名命中', () => {
-  const rows = official.plugins.map(row => (row.id === 'tool-pwsh' ? { ...row, id: 'shell-primary' } : { ...row }));
+  const rows = official.plugins.map(row => (row.id === (process.platform === 'win32' ? 'tool-pwsh' : 'tool-bash') ? { ...row, id: 'shell-primary' } : { ...row }));
   const out = composeDefinition(cloneOfficial(rows), config, env());
   const row = findRow(out.plugins, 'shell-primary');
   return row?.name === 'dsh-evolve-ptc/wrap-tool'
-    && row?.config?.upstream === '@deepseek-ai/dsh-tool-pwsh'
+    && row?.config?.upstream === (process.platform === 'win32' ? '@deepseek-ai/dsh-tool-pwsh' : '@deepseek-ai/dsh-tool-bash')
     && row?.config?.options?.promoteOnTimeout === true;
 });
 

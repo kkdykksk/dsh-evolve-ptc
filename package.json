@@ -1,6 +1,6 @@
 {
   "name": "dsh-evolve-ptc",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "DeepSeek Harness agent-mode plugin: derives the official PTC preset at load time (inheriting upstream additions, removals and renames), replaces the persona with the DeepSeek work contract, enforces wait limits in code, and adds selectable execution environments (auto/WSL/PowerShell/Zsh/Bash), interruptible asks/jobs, bidirectional question cards (option ids + labels), task cards with acceptance checks, workspace PROJECT-CARDS.md feature cards, host-goal deep sleep, a side panel (environment/subagents/background jobs/output files/SSH/tool state) and unauthenticated local HTTP routes.",
   "type": "module",
   "keywords": [
@@ -64,8 +64,8 @@
     "README.zh.md"
   ],
   "scripts": {
-    "test": "node scripts/check.mjs",
-    "check": "node --check lib/index.mjs && node --check lib/derive.mjs && node --check lib/runtime.mjs && node --check lib/state.mjs && node --check lib/creation.mjs && node --check lib/creation-templates.mjs && node --check lib/install.mjs && node --check lib/config.mjs && node --check lib/resolve.mjs && node --check lib/paths.mjs && node --check lib/persona.mjs && node --check lib/waits.mjs && node --check lib/pause-lint.mjs && node --check lib/client.js && node --check lib/environment.mjs && node --check lib/host.mjs && node --check lib/adapt.mjs && node --check lib/reachable.mjs && node --check lib/mapped-shell.mjs && node --check lib/executor.mjs && node --check lib/environment-row.mjs && node --check lib/wrap-tool.mjs && node --check lib/session-util.mjs && node --check lib/project-cards.mjs && node --check lib/task-card.mjs && node --check lib/ask-tool.mjs && node --check lib/task-tool.mjs && node --check lib/deep-sleep.mjs && node --check lib/routes.mjs && node --check lib/session-activity.mjs"
+    "test": "node scripts/check.mjs && node --test \"test/*.test.mjs\"",
+    "check": "node --check lib/index.mjs && node --check lib/derive.mjs && node --check lib/runtime.mjs && node --check lib/state.mjs && node --check lib/creation.mjs && node --check lib/creation-templates.mjs && node --check lib/install.mjs && node --check lib/config.mjs && node --check lib/resolve.mjs && node --check lib/paths.mjs && node --check lib/persona.mjs && node --check lib/waits.mjs && node --check lib/pause-lint.mjs && node --check lib/client.js && node --check lib/environment.mjs && node --check lib/host.mjs && node --check lib/adapt.mjs && node --check lib/reachable.mjs && node --check lib/mapped-shell.mjs && node --check lib/executor.mjs && node --check lib/environment-row.mjs && node --check lib/wrap-tool.mjs && node --check lib/session-util.mjs && node --check lib/project-cards.mjs && node --check lib/task-card.mjs && node --check lib/ask-tool.mjs && node --check lib/task-tool.mjs && node --check lib/deep-sleep.mjs && node --check lib/routes.mjs && node --check lib/session-activity.mjs && node --check lib/handoff.mjs && node --check lib/task-storage.mjs"
   },
   "dependencies": {
     "js-yaml": "^4.3.2"
@@ -97,5 +97,10 @@
     "@deepseek-ai/dsh-web-app": {
       "optional": true
     }
+  },
+  "devDependencies": {
+    "@deepseek-ai/schemastery": "3.19.0",
+    "react": "18.3.1",
+    "react-test-renderer": "18.3.1"
   }
 }

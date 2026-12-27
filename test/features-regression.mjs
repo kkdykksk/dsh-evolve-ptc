@@ -380,12 +380,14 @@ export async function runFeaturesRegression() {
         async executeArgv(spec, argv) { this.argvCalls.push({ spec, argv }); return { argv, workdir: spec.workdir }; }
       }
       check(mappedShell.extensible(Base) === true && mappedShell.extensible(class {}) === false, 'extensible 只接受带 decorateResult/executeArgv 的执行器基类');
-      const Mapped = mappedShell.mappedExecutor(Base, 'wsl', 'Ubuntu', '');
+      const dialect = process.platform === 'win32' ? 'wsl' : 'zsh';
+      const binary = process.platform === 'win32' ? 'wsl.exe' : process.platform === 'darwin' ? '/bin/zsh' : 'zsh';
+      const Mapped = mappedShell.mappedExecutor(Base, dialect, 'Ubuntu', '');
       const instance = new Mapped();
       const out = await instance.execute({ command: 'uname -a', workdir: '/w', sandboxPolicy: { mode: 'danger-full-access' } });
-      check(out.sandbox?.mode === 'danger-full-access' && out.sandbox?.denied === false && instance.argvCalls[0].argv[0] === 'wsl.exe' && instance.argvCalls[0].argv.includes('uname -a'), 'mappedExecutor 在 danger-full-access 下用 WSL argv 执行并保留结果');
+      check(out.sandbox?.mode === 'danger-full-access' && out.sandbox?.denied === false && instance.argvCalls[0].argv[0] === binary && instance.argvCalls[0].argv.includes('uname -a'), 'mappedExecutor 在 danger-full-access 下用 WSL/Zsh argv 执行并保留结果');
       let rejectedRestricted = false; try { await instance.execute({ command: 'x', sandboxPolicy: { mode: 'workspace-write' } }); } catch (error) { rejectedRestricted = String(error.message).includes('danger-full-access'); }
-      check(rejectedRestricted, 'mappedExecutor 在 WSL 上显式拒绝非 danger-full-access 策略');
+      check(rejectedRestricted, 'mappedExecutor 在 WSL/Zsh 上显式拒绝非 danger-full-access 策略');
 
       const baseDir = join(project, 'node_modules', '@deepseek-ai', 'fake-bash-base');
       mkdirSync(baseDir, { recursive: true });
@@ -407,11 +409,11 @@ export async function runFeaturesRegression() {
         logger: { warn() {}, info() {} },
         plugin(plugin, options) { capturedPlugin = plugin; capturedOptions = options; return { disposed: false, dispose() {} }; },
       };
-      const execResult = await executor.apply(ctxExec, { base: '@deepseek-ai/fake-bash-base', environment: 'wsl', wslDistribution: 'Ubuntu', options: { timeoutMs: 1234 } });
+      const execResult = await executor.apply(ctxExec, { base: '@deepseek-ai/fake-bash-base', environment: dialect, wslDistribution: 'Ubuntu', options: { timeoutMs: 1234 } });
       check(execResult === undefined && typeof capturedPlugin === 'function' && capturedOptions?.timeoutMs === 1234, 'executor apply 启动 mapped executor 且不返回 fiber');
       const execInstance = new capturedPlugin({ sandbox: { confine: async () => ({}) } }, capturedOptions);
       const execOut = await execInstance.execute({ command: 'echo x', workdir: '/w', sandboxPolicy: { mode: 'danger-full-access' } });
-      check(execOut.argv?.[0] === 'wsl.exe' && execOut.argv?.at(-1) === 'echo x' && execOut.sandbox?.mode === 'danger-full-access', 'executor 安装的执行器按 WSL 环境改写 argv');
+      check(execOut.argv?.[0] === binary && execOut.argv?.at(-1) === 'echo x' && execOut.sandbox?.mode === 'danger-full-access', 'executor 安装的执行器按 WSL/Zsh 环境改写 argv');
       let missingBase = false; try { await executor.apply(ctxExec, {}); } catch (error) { missingBase = String(error.message).includes('base'); }
       check(missingBase, 'executor apply 缺少 base 时明确报错');
 
