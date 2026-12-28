@@ -70,3 +70,29 @@ jobs:
           cp ../dist/full/lib/client.js lib/client.js
           node ../scripts/prepare-replay.mjs
           node --test test/{attention,card-routes,card-runner,cards-ui,cards,creative-state,deep-group*,group-system*,panel-ui,project-*,skill-*,sleep-virtual-quota,task-*,tool-state-root,virtual-dsh}.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+      - name: Prepare an isolated browser test environment
+        run: |
+          if ! fc-list :lang=zh | grep -q .; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/ui" playwright-core@1.56.1 react@18.3.1 react-dom@18.3.1
+      - name: Render and interact with actual Evolve settings in Chrome
+        run: PREVIEW_TOOLS="$RUNNER_TEMP/ui" node scripts/browser-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evolve-ptc-settings-previews
+          path: dist/settings-preview/
+          if-no-files-found: error
+          retention-days: 14
