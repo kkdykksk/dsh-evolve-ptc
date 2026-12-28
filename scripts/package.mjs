@@ -13,7 +13,7 @@ const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const staging = mkdtempSync(resolve('dist', 'verify-'));
 try {
   for (const [source, folder] of [
-    ['./dist/full', 'full'], ['.', 'standalone'], ['./vendor/deep-ptc', 'reference'], ['./dist/tui', 'terminal'],
+    ['./dist/full', 'desktop'], ['./dist/tui', 'terminal'],
   ]) {
     const dest = join('dist', 'packages', folder);
     mkdirSync(dest, { recursive: true });
@@ -39,15 +39,14 @@ try {
       const spec = manifest.name + key.slice(1);
       for (const lang of ['en', 'zh']) assert(existsSync(require.resolve(spec.replace('*', lang))));
     }
-    if (folder === 'full' || folder === 'standalone') {
-      const plugin = await import(pathToFileURL(require.resolve(manifest.name)));
-      assert.equal(plugin.name, 'evolve-ptc-settings');
-      assert.equal(Boolean(manifest.evolve?.deepVersion), folder === 'full');
-    }
-    if (folder === 'full') {
-      const plugin = await import(pathToFileURL(require.resolve(manifest.name + '/deep')));
-      assert.equal(plugin.name, 'deep-ptc-settings');
-      assert(existsSync(join(base, 'deep', 'LICENSE')));
+    const plugin = await import(pathToFileURL(require.resolve(manifest.name)));
+    assert.equal(plugin.name, 'evolve-ptc-settings');
+    assert.equal(manifest.evolve.integration, 'unified');
+    assert.equal(typeof plugin.createEngine, 'function');
+    assert(existsSync(join(base, 'deep', 'LICENSE')));
+    if (folder === 'terminal') {
+      const ui = await import(pathToFileURL(require.resolve(manifest.name + '/tui')));
+      assert.equal(ui.name, 'evolve-ptc-tui');
     }
     archives.push(hash(archive) + '  ' + folder + '/' + meta.filename);
     console.log('Verified', archive, meta.files.length, 'files');

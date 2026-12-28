@@ -1,7 +1,7 @@
 {
   "name": "dsh-evolve-ptc",
-  "version": "0.5.0",
-  "description": "Developer preset for DeepSeek Harness. Session handoffs, task evidence, project cards, runtime checks, workflow feedback and a bilingual panel.",
+  "version": "0.6.0",
+  "description": "Evolve PTC for DeepSeek Harness. One developer preset with task cards, Deep Group, skill management, virtual DSH, session handoffs, evidence and feedback rules.",
   "type": "module",
   "keywords": [
     "dsh-plugin",
@@ -18,8 +18,8 @@
   ],
   "license": "MIT",
   "engines": {
-    "node": ">=22.15",
-    "dsh": ">=0.2.2-rc.1"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.3.0-rc.1"
   },
   "dsh": {
     "manifestVersion": 1,
@@ -32,13 +32,14 @@
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
-        "@deepseek-ai/dsh-client-ui-commands"
+        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-client-ui-session-status"
       ]
     }
   },
-  "main": "lib/index.mjs",
+  "main": "lib/unified.mjs",
   "exports": {
-    ".": "./lib/index.mjs",
+    ".": "./lib/unified.mjs",
     "./runtime": "./lib/runtime.mjs",
     "./creation": "./lib/creation.mjs",
     "./executor": "./lib/executor.mjs",
@@ -52,7 +53,27 @@
     "./client": "./lib/client.js",
     "./icon": "./assets/icon.png",
     "./locale/*.json": "./locale/*.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./deep/executor": "./deep/lib/environment/executor.mjs",
+    "./deep/terminal": "./deep/lib/environment/terminal.mjs",
+    "./deep/jobs-tool": "./deep/lib/environment/jobs-tool.mjs",
+    "./deep/ask-user": "./deep/lib/cards/ask-user.mjs",
+    "./deep/guard": "./deep/lib/environment/guard.mjs",
+    "./deep/tool-compatibility": "./deep/lib/tools/tool-compatibility.mjs",
+    "./deep/tool-overrides": "./deep/lib/tools/tool-overrides.mjs",
+    "./deep/preset-compat": "./deep/lib/preset/preset-compat.mjs",
+    "./deep/skill-context": "./deep/lib/skill/skill-context.mjs",
+    "./deep/environment": "./deep/lib/environment/environment.mjs",
+    "./deep/lab": "./deep/lib/creative/lab.mjs",
+    "./deep/bundled-skills": "./deep/lib/skill/bundled-skills.mjs",
+    "./deep/skill-manager": "./deep/lib/skill/skill-manager.mjs",
+    "./deep/project-tool": "./deep/lib/project/project-tool.mjs",
+    "./deep/question-tool": "./deep/lib/cards/question-tool.mjs",
+    "./deep/task-tool": "./deep/lib/tasks/task-tool-row.mjs",
+    "./deep/presence": "./deep/lib/interaction/presence.mjs",
+    "./deep/virtual-dsh-tool": "./deep/lib/creative/virtual-dsh-tool.mjs",
+    "./deep/creative-tool": "./deep/lib/creative/creative-tool.mjs",
+    "./deep/ptc-root": "./deep/lib/tools/ptc-root.mjs"
   },
   "files": [
     "cordis.patch.yml",
@@ -62,26 +83,43 @@
     "assets/icon.png",
     "README.md",
     "README.zh.md",
-    "bin"
+    "bin",
+    "deep"
   ],
   "scripts": {
     "test": "node scripts/check.mjs && node --test \"test/*.test.mjs\"",
-    "check": "node --check lib/index.mjs && node --check lib/derive.mjs && node --check lib/runtime.mjs && node --check lib/state.mjs && node --check lib/creation.mjs && node --check lib/creation-templates.mjs && node --check lib/install.mjs && node --check lib/config.mjs && node --check lib/resolve.mjs && node --check lib/paths.mjs && node --check lib/persona.mjs && node --check lib/waits.mjs && node --check lib/pause-lint.mjs && node --check lib/client.js && node --check lib/environment.mjs && node --check lib/host.mjs && node --check lib/adapt.mjs && node --check lib/reachable.mjs && node --check lib/mapped-shell.mjs && node --check lib/executor.mjs && node --check lib/environment-row.mjs && node --check lib/wrap-tool.mjs && node --check lib/session-util.mjs && node --check lib/project-cards.mjs && node --check lib/task-card.mjs && node --check lib/ask-tool.mjs && node --check lib/task-tool.mjs && node --check lib/deep-sleep.mjs && node --check lib/routes.mjs && node --check lib/session-activity.mjs && node --check lib/handoff.mjs && node --check lib/task-storage.mjs",
+    "check": "node --check lib/index.mjs && node --check lib/derive.mjs && node --check lib/runtime.mjs && node --check lib/state.mjs && node --check lib/creation.mjs && node --check lib/creation-templates.mjs && node --check lib/install.mjs && node --check lib/config.mjs && node --check lib/resolve.mjs && node --check lib/paths.mjs && node --check lib/persona.mjs && node --check lib/waits.mjs && node --check lib/pause-lint.mjs && node --check lib/client.js && node --check lib/environment.mjs && node --check lib/host.mjs && node --check lib/adapt.mjs && node --check lib/reachable.mjs && node --check lib/mapped-shell.mjs && node --check lib/executor.mjs && node --check lib/environment-row.mjs && node --check lib/wrap-tool.mjs && node --check lib/session-util.mjs && node --check lib/project-cards.mjs && node --check lib/task-card.mjs && node --check lib/ask-tool.mjs && node --check lib/task-tool.mjs && node --check lib/deep-sleep.mjs && node --check lib/routes.mjs && node --check lib/session-activity.mjs && node --check lib/handoff.mjs && node --check lib/task-storage.mjs && node --check lib/unified.mjs && node --check lib/compose-unified.mjs && node scripts/generate.mjs --check",
     "build": "node scripts/build.mjs && node scripts/verify-build.mjs",
     "test:tui": "npm --prefix vendor/deep-ptc run check:tui && npm --prefix vendor/deep-ptc run test:tui",
-    "bundle": "npm run build && node scripts/package.mjs",
-    "doctor": "node bin/doctor.mjs"
+    "bundle": "npm run build && npm run test:tui:integrated && node scripts/package.mjs",
+    "doctor": "node bin/doctor.mjs",
+    "generate": "node scripts/generate.mjs",
+    "prepack": "node scripts/generate.mjs --check",
+    "test:unified": "node --test test/unified*.test.mjs",
+    "test:tui:integrated": "node --test \"dist/tui/tui/test/*.test.mjs\""
   },
   "dependencies": {
-    "js-yaml": "^4.3.2"
+    "js-yaml": "4.3.2"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-agent-preset": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1",
     "@deepseek-ai/dsh-system-prompt": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1",
-    "@deepseek-ai/dsh-web-app": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-locale": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-web-app": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-base": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-commands": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "^3.18.4",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-sandbox-policy": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-scope": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-store": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-tool-registry-ptc": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-session-status": ">=0.3.0-rc.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-agent-preset": {
@@ -101,6 +139,42 @@
     },
     "@deepseek-ai/dsh-web-app": {
       "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-renderer": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-slots": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-base": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-commands": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-sandbox-policy": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-scope": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-session-store": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-skill": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tool-registry-ptc": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-session-status": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -114,5 +188,11 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kkdykksk/dsh-evolve-ptc.git"
+  },
+  "evolve": {
+    "integration": "unified",
+    "preset": "evolve-ptc",
+    "deepVersion": "3.5.0",
+    "deepCommit": "91794f295644d8c090e8ad0de156c61660ff9889"
   }
 }

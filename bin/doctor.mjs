@@ -10,6 +10,8 @@ import { dshHome } from '../lib/paths.mjs';
 import { createResolver } from '../lib/resolve.mjs';
 import { composeDefinition, parsePatchDocument, validateDefinition } from '../lib/derive.mjs';
 import yaml from 'js-yaml';
+import { composeUnified } from '../lib/compose-unified.mjs';
+import { deriveDeepPtc } from '../deep/lib/preset/model.mjs';
 
 const { values } = parseArgs({ options: {
   json: { type: 'boolean' }, port: { type: 'string' }, preset: { type: 'string' }, help: { type: 'boolean', short: 'h' },
@@ -58,7 +60,14 @@ if (values.preset !== undefined) {
     const env = { ctx: {}, yaml, resolver, note() {}, cordisRows: null };
     const composition = composeDefinition(preset, config, env);
     if (validateDefinition(composition, env).length) throw new Error();
-    check('preset', 'ok', preset.plugins.length + ' input rows, ' + composition.plugins.length + ' Evolve rows');
+    const { preset: native } = deriveDeepPtc(preset, config);
+    const merged = composeUnified(native, config, env);
+    const rows = new Set(merged.plugins.filter(row => !row.disabled).map(row => row.name));
+    for (const name of ['runtime', 'task-tool', 'sleep-tool', 'deep/skill-manager', 'deep/task-tool', 'deep/question-tool']) {
+      if (!rows.has(manifest.name + '/' + name)) throw new Error();
+    }
+    check('integration', 'ok', merged.id + ' / workflow, tasks, skill manager and cards present');
+    check('preset', 'ok', preset.plugins.length + ' input rows, ' + merged.plugins.length + ' Evolve rows');
   } catch { check('preset', 'error', 'Expected a readable official PTC patch that derives a valid composition'); }
 }
 if (values.port !== undefined) {
@@ -77,8 +86,11 @@ if (values.port !== undefined) {
           live.degraded ? 'Using a previous snapshot' : 'Evolve registered');
       if (manifest.version !== live.version) check('version', 'warn', 'Running version differs from this package');
       if (bundled) {
-        const ready = live.upstream?.registered === true && live.upstream.version === bundled && live.upstream.provider === 'bundled';
-        check('deep', ready ? 'ok' : 'error', ready ? 'Bundled preset registered' : 'Verify Deep registration and version');
+        const ready = live.integration?.mode === 'unified' && live.upstream?.registered === true && live.upstream.version === bundled && live.upstream.provider === 'bundled';
+        check('engine', ready ? 'ok' : 'error', ready ? 'Evolve unified profile active' : 'Check profile, version and integration mode');
+        const enabled = Object.entries(live.integration?.features ?? {}).filter(([, active]) => active === true);
+        if (ready) check('features', live.integration?.safeMode ? 'warn' : 'ok',
+          live.integration?.safeMode ? 'Safe mode is active. Inspect status.log.' : enabled.map(([key]) => key).join(', '));
       }
     } catch { check('live', 'error', 'Diagnostics unavailable. Check the port, active profile and plugin status.'); }
   }

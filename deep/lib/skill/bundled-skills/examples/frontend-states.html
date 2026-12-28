@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>构建记录 · 交互样例</title>
+<style>
+:root{font:100%/1.6 system-ui,sans-serif;color:#173736;background:#f2f5ef}
+*{box-sizing:border-box}
+body{margin:0;padding:16px}
+main{max-width:46rem;margin:4vh auto;padding:clamp(1rem,4vw,2.5rem);background:#fff;border-top:.4rem solid #167066}
+h1{font-size:clamp(1.6rem,5vw,2.5rem);margin:0 0 .5rem;line-height:1.2}
+.tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.75rem 0 1rem}
+.tabs button{background:#edf3f0;color:#173736;border:1px solid #b8c9c4}
+.tabs button[aria-pressed="true"]{background:#155f58;color:#fff;border-color:#155f58}
+form{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;margin:1rem 0 1.4rem}
+label{display:grid;flex:1 1 13rem;gap:.3rem;min-width:0}
+input,button{font:inherit;padding:.45rem .8rem;border:1px solid #819591;border-radius:.25rem;min-height:2.25rem}
+button{background:#155f58;color:#fff;cursor:pointer}
+button[aria-busy="true"]{opacity:.7;cursor:wait}
+:focus-visible{outline:3px solid #a64918;outline-offset:3px}
+p[role="status"]{min-height:1.6em;margin:.4rem 0;color:#2c4d49}
+p[role="status"][data-error="true"]{color:#a62818}
+li{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;border-bottom:1px solid #d1dcd7;padding:.6rem 0;overflow-wrap:anywhere}
+ul{list-style:none;padding:0;margin:0} small{color:#3f5954;flex:none}
+</style>
+<main>
+  <h1>构建记录</h1>
+  <div class="tabs" role="group" aria-label="会话上下文">
+    <button type="button" data-ctx="repo-a" aria-pressed="true">工作区 A</button>
+    <button type="button" data-ctx="repo-b" aria-pressed="false">工作区 B</button>
+  </div>
+  <form>
+    <label>分支<input name="branch" value="main" autocomplete="off"></label>
+    <button type="submit">查询</button>
+  </form>
+  <p role="status" aria-live="polite"></p>
+  <ul aria-label="构建结果"></ul>
+</main>
+<script type="module">
+// Replace the fixture with the project's API. Generation + context checks cover transports without abort.
+const form = document.querySelector('form'), input = form.elements.branch, submitBtn = form.querySelector('button[type="submit"]');
+const status = document.querySelector('[role=status]'), list = document.querySelector('ul');
+const ctxButtons = [...document.querySelectorAll('.tabs button')];
+let activeCtx = 'repo-a';
+let generation = 0;
+
+async function lookup(ctx, branch) {
+  await new Promise(resolve => setTimeout(resolve, branch === 'slow' ? 450 : 40));
+  if (branch === 'error') throw new Error('示例请求失败');
+  if (branch === 'empty') return [];
+  return [{ label: `${ctx} / ${branch}`, result: '已完成' }];
+}
+
+async function runQuery() {
+  const branch = input.value.trim(), current = ++generation, ctx = activeCtx;
+  status.dataset.error = 'false';
+  list.replaceChildren();
+  if (!branch) { status.textContent = '请填写分支'; input.focus(); return; }
+  submitBtn.setAttribute('aria-busy', 'true');
+  status.textContent = '正在查询…';
+  try {
+    const rows = await lookup(ctx, branch);
+    if (current !== generation || ctx !== activeCtx) return;
+    for (const row of rows) {
+      const li = document.createElement('li'), state = document.createElement('small');
+      state.textContent = row.result;
+      li.append(document.createTextNode(row.label), state);
+      list.append(li);
+    }
+    status.textContent = rows.length ? `找到 ${rows.length} 条记录` : '这个分支没有构建记录';
+  } catch (error) {
+    if (current === generation && ctx === activeCtx) {
+      status.dataset.error = 'true';
+      status.textContent = `${error.message}，输入已保留，可重新查询`;
+      input.focus();
+    }
+  } finally {
+    if (current === generation && ctx === activeCtx) submitBtn.removeAttribute('aria-busy');
+  }
+}
+
+form.addEventListener('submit', event => { event.preventDefault(); void runQuery(); });
+for (const btn of ctxButtons) {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.ctx === activeCtx) return;
+    activeCtx = btn.dataset.ctx;
+    generation += 1;
+    submitBtn.removeAttribute('aria-busy');
+    for (const other of ctxButtons) other.setAttribute('aria-pressed', String(other === btn));
+    void runQuery();
+  });
+}
+form.requestSubmit();
+</script></html>

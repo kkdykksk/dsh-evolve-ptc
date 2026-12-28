@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 import yaml from 'js-yaml';
 import { parseOfficialPreset } from '../vendor/deep-ptc/lib/preset/upstream.mjs';
 import { deriveDeepPtc as original } from '../vendor/deep-ptc/lib/preset/model.mjs';
+import { composeUnified } from '../dist/full/lib/compose-unified.mjs';
+import { DEFAULTS } from '../dist/full/lib/config.mjs';
 import { deriveDeepPtc as bundled } from '../dist/full/deep/lib/preset/model.mjs';
 import manifest from '../dist/full/package.json' with { type: 'json' };
 
@@ -18,7 +20,7 @@ for (const [id, path] of Object.entries(manifest.exports)) {
   assert.equal(pathToFileURL(require.resolve(name)).href, new URL(path.replace('*', 'zh'), root).href);
 }
 const rows = yaml.load(read('cordis.patch.yml')).flatMap(p => p.insert);
-assert.deepEqual(rows.map(row => row.id), ['evolve-ptc-settings', 'deep-ptc-settings']);
+assert.deepEqual(rows.map(row => row.id), ['evolve-ptc-settings']);
 for (const row of rows) {
   const mod = await import(pathToFileURL(require.resolve(row.name)));
   assert.equal(mod.name, row.id);
@@ -37,7 +39,11 @@ assert(client.inject.includes('slots'));
 
 let cases = 0;
 const inventory = new Set();
-const normalize = result => JSON.parse(JSON.stringify(result).replaceAll('dsh-evolve-ptc/deep/', 'dsh-deep-ptc-mode/'));
+const normalize = result => JSON.parse(JSON.stringify(result)
+  .replaceAll('dsh-evolve-ptc/deep/', 'dsh-deep-ptc-mode/')
+  .replaceAll('"evolve-ptc"', '"deep-ptc"')
+  .replaceAll('Evolve PTC', 'Deep PTC'));
+const collect = rows => rows.flatMap(row => row.group ? collect(row.config) : [row]);
 for (const version of ['0.3.0-rc.5', '0.4.0-rc.1']) {
   const preset = parseOfficialPreset(read('../../test/fixtures/ptc-' + version + '.patch.yml'));
   for (const [platform, environments] of Object.entries({
@@ -52,14 +58,38 @@ for (const version of ['0.3.0-rc.5', '0.4.0-rc.1']) {
     const expected = original(structuredClone(preset), options, platform);
     const actual = bundled(structuredClone(preset), options, platform);
     assert.deepEqual(normalize(actual), normalize(expected));
-    for (const key of JSON.stringify(actual.preset).match(/dsh-evolve-ptc\/deep\/[\w-]+/g) || []) inventory.add(key);
+    const definition = composeUnified(actual.preset, { ...DEFAULTS, environment }, { safeMode: features.safeMode });
+    assert.equal(definition.id, 'evolve-ptc');
+    const all = collect(definition.plugins);
+    const active = all.filter(row => row.disabled !== true);
+    const has = name => active.some(row => row.name === 'dsh-evolve-ptc/' + name);
+    const upstreamRows = collect(expected.preset.plugins).filter(row => !row.disabled);
+    for (const row of upstreamRows) {
+      const mapped = row.name.replace(/^dsh-deep-ptc-mode\//, 'dsh-evolve-ptc/deep/');
+      if (mapped === 'dsh-evolve-ptc/deep/ask-user') {
+        assert(has('ask-tool'));
+      } else {
+        assert(active.some(item => item.name === mapped), 'Missing active upstream module ' + mapped);
+      }
+    }
+    if (!features.safeMode) {
+      for (const key of ['runtime', 'task-tool', 'sleep-tool', 'deep/skill-manager', 'deep/guard']) assert(has(key), key);
+      assert.equal(has('deep/question-tool'), features.questionCards !== false);
+      assert.equal(has('deep/task-tool'), features.taskSystem !== false);
+      assert.equal(has('deep/project-tool'), features.projectCards !== false);
+      assert.equal(has('ask-tool'), !has('deep/question-tool'));
+    } else {
+      assert(!has('deep/task-tool'));
+    }
+    assert.equal(new Set(all.map(row => row.id)).size, all.length);
+    for (const key of JSON.stringify(definition).match(/dsh-evolve-ptc\/deep\/[\w-]+/g) || []) inventory.add(key);
     assert(!JSON.stringify(actual.preset).includes('"dsh-deep-ptc-mode/'));
     cases++;
   }
 }
 assert(inventory.size >= 10);
 for (const specifier of inventory) assert(require.resolve(specifier));
-console.log('%d matching preset/report pairs, %d resolved Deep modules, two settings rows and one client', cases, inventory.size);
+console.log('%d matching preset/report pairs, %d resolved Deep modules, one Evolve preset, one settings row and one client', cases, inventory.size);
 
 function mountClients(formsAvailable) {
   const ids = new Set();
@@ -81,7 +111,7 @@ function mountClients(formsAvailable) {
     configForms: formsAvailable ? { get() { return {}; }, whileServed: (_, fn) => fn() } : undefined,
   };
   client.apply(ctx);
-  assert.deepEqual([...ids].sort(), formsAvailable ? ['deep-ptc', 'evolve-ptc'] : ['evolve-ptc']);
+  assert.deepEqual([...ids].sort(), ['evolve-ptc']);
   for (const clean of stack.reverse()) clean();
   assert.equal(ids.size, 0);
 }

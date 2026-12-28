@@ -13,7 +13,7 @@ test('doctor checks offline composition, private overrides and a live profile wi
   const dir = mkdtempSync(join(tmpdir(), 'evolve-doctor-'));
   const server = createServer((req, res) => {
     assert.equal(req.url, '/evolve-ptc/diagnostics');
-    res.end(JSON.stringify({ ok: true, presetId: 'evolve-ptc', registered: true }));
+    res.end(JSON.stringify({ ok: true, presetId: 'evolve-ptc', registered: true, upstream: { provider: 'bundled', registered: true, version: '3.5.0' }, integration: { mode: 'unified', features: { taskSystem: true } } }));
   });
   t.after(() => {
     server.close();

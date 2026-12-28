@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../src/evolve-client.js', import.meta.url), 'utf8');
 const sessionId = 'a/b 字';
 const task = {
   sessionId, revision: 4, status: 'active', title: 'Release', objective: 'Run checks', requireEvidence: true,

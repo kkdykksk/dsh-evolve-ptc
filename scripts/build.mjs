@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Script } from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import yaml from 'js-yaml';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -41,67 +41,40 @@ function stage(from, to, manifest) {
     cpSync(join(from, entry), dest, { recursive: true });
   }
 }
+assert.equal(lock.commit, target.evolve.deepCommit);
+assert.equal(source.version, target.evolve.deepVersion);
+execFileSync(process.execPath, ['scripts/generate.mjs', '--check'], { cwd: root, stdio: 'inherit' });
 stage(root, full, target);
-stage(vendor, deep, source);
-stage(join(vendor, 'tui'), tui, json(join(vendor, 'tui/package.json')));
 cpSync(join(root, 'LICENSE'), join(full, 'LICENSE'));
-for (const dest of [deep, tui]) cpSync(join(vendor, 'LICENSE'), join(dest, 'LICENSE'));
-
-// Keep independent settings, state, event names, command and preset IDs.
-// Only host module resolution crosses the package boundary.
-const prefix = target.name + '/deep';
-for (const [key, path] of Object.entries(source.exports)) {
-  const out = './deep' + key.slice(1);
-  assert(!Object.hasOwn(target.exports, out));
-  target.exports[out] = './deep/' + path.slice(2);
-}
-for (const key of ['engines', 'dependencies', 'peerDependencies', 'peerDependenciesMeta']) {
-  target[key] = { ...target[key], ...source[key] };
-}
-target.dsh.client.inject = [...new Set([...target.dsh.client.inject, ...source.dsh.client.inject])];
-target.files.push('deep');
-target.evolve = { deepVersion: source.version, deepCommit: lock.commit };
-target.description = 'Evolve PTC + Deep PTC ' + source.version + ' for DSH. Choose the preset per session.';
 delete target.scripts;
 delete target.devDependencies;
-writeFileSync(join(full, 'package.json'), JSON.stringify(target, null, 2) + '\n');
-const patch = yaml.load(read(join(deep, 'cordis.patch.yml')));
-assert.equal(patch[0].insert[0].name, source.name);
-patch[0].insert[0].name = prefix;
-const bundle = join(full, 'cordis.patch.yml');
-writeFileSync(bundle, read(bundle).trimEnd() + '\n' + yaml.dump(patch));
+const writeJSON = (dir, path, value) => writeFileSync(join(dir, path), JSON.stringify(value, null, 2) + '\n');
+writeJSON(full, 'package.json', target);
 
-function transform(file, rewrite) {
-  const path = join(deep, 'lib', file);
-  const original = read(path);
-  const updated = rewrite(original);
-  assert.notEqual(updated, original, 'Review upstream integration in ' + file);
-  writeFileSync(path, updated);
+// The terminal distribution contains the very same Evolve engine. No separate
+// Deep provider or unpublished npm version is needed in a TUI profile.
+stage(root, tui, target);
+cpSync(join(root, 'LICENSE'), join(tui, 'LICENSE'));
+const terminal = join(tui, 'tui');
+cpSync(join(vendor, 'tui/lib'), join(terminal, 'lib'), { recursive: true });
+cpSync(join(vendor, 'tui/test'), join(terminal, 'test'), { recursive: true });
+cpSync(join(vendor, 'LICENSE'), join(terminal, 'LICENSE'));
+const patch = yaml.load(read(join(vendor, 'tui/cordis.patch.yml')));
+Object.assign(patch[0].insert[0], { id: 'evolve-ptc-settings', name: target.name });
+Object.assign(patch[0].insert[1], { id: 'evolve-ptc-tui', name: target.name + '/tui' });
+writeFileSync(join(tui, 'cordis.patch.yml'), yaml.dump(patch));
+for (const file of ['index.js', 'runtime.js']) {
+  const path = join(terminal, 'lib', file);
+  writeFileSync(path, read(path).replaceAll('dsh-deep-ptc-mode/presence', 'dsh-evolve-ptc/deep/presence')
+    .replaceAll("'deep-ptc-tui'", "'evolve-ptc-tui'"));
 }
-transform('preset/model.mjs', text => text.replace(/'dsh-deep-ptc-mode\/([\w-]+)'/g, (_, key) => {
-  assert(Object.hasOwn(source.exports, './' + key), 'Unexported upstream module ' + key);
-  return "'" + prefix + '/' + key + "'";
-}));
-transform('preset/preset-health.mjs', text => text.replaceAll('dsh-deep-ptc-mode\\/', 'dsh-evolve-ptc\\/deep\\/'));
-transform('tools/official-names.mjs', text => text.replace("const OWN_PACKAGE = 'dsh-deep-ptc-mode'", "const OWN_PACKAGE = 'dsh-evolve-ptc'"));
-
-function descriptor(dir, id) {
-  const text = read(join(dir, 'lib/client.js')).trim();
-  const token = 'window.__ModuleLoader__.load({';
-  const offset = text.indexOf(token);
-  assert(offset >= 0 && text.endsWith(');') && text.includes("id: '" + id + "'"));
-  return text.slice(offset + token.length - 1, -2);
-}
-const client = [
-  'window.__ModuleLoader__.load({ id: "dsh-evolve-ptc", factory: require => {',
-  '  const evolve = (' + descriptor(full, target.name) + ').factory(require);',
-  '  const deep = (' + descriptor(deep, source.name) + ').factory(require);',
-  '  return { inject: evolve.inject, apply(ctx) {',
-  '    ctx.inject(deep.inject, child => deep.apply(child));',
-  '    return evolve.apply(ctx);',
-  '  } };',
-  '} });', '',
-].join('\n');
-new Script(client);
-writeFileSync(join(full, 'lib/client.js'), client);
-console.log('Built dist/full and dist/tui');
+target.version += '-tui';
+delete target.dsh.client;
+target.exports['./tui'] = './tui/lib/index.js';
+target.files.push('tui/lib', 'tui/LICENSE', 'dsh-plugin.json');
+const community = json(join(vendor, 'tui/dsh-plugin.json'));
+Object.assign(community, { name: 'Evolve PTC for dsh-TUI', id: target.name, version: target.version });
+community.facets.host.entry = 'tui/lib/index.js';
+writeJSON(tui, 'dsh-plugin.json', community);
+writeJSON(tui, 'package.json', target);
+console.log('Built Evolve desktop and terminal distributions.');

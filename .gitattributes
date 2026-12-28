@@ -2,3 +2,5 @@
 *.png binary
 *.wav binary
 vendor/deep-ptc/** -text linguist-vendored
+/deep/** -text linguist-generated
+/lib/client.js -text linguist-generated
