@@ -76,7 +76,9 @@ export function buildUnifiedClient(evolve, deep) {
   core = edit(core, '    function registerAll() {', `    function UnifiedSettings({ view, form, t }) {
       const feature = React.useSyncExternalStore(joinedSettings.subscribe, joinedSettings.get, joinedSettings.get);
       if (view === 'summary') return t('summary');
-      if (!feature?.form) return h(SettingsPage, { form, t });
+      if (!feature?.form) return h(React.Fragment, null,
+        h('p', { role: 'status', style: STYLE.note }, t('waitingForForms')),
+        h(SettingsPage, { form, t }));
       const developerKeys = DEVELOPER_GROUPS.flatMap(([group, keys]) =>
         keys.map(key => [key, t(key === 'foregroundSeconds' ? 'foreground' : key), t(group)]));
       return h(feature.Page, {
@@ -258,14 +260,18 @@ export function buildUnifiedClient(evolve, deep) {
     '    };',
     '    const core = (' + core + ').factory(require);',
     '    core.apply(ctx);',
+    '    function formsOf(child) {',
+    '      try { const service = child.get?.("configForms"); if (service) return service; } catch {}',
+    '      try { return child.configForms; } catch { return undefined; }',
+    '    }',
     '    function start(child) {',
     '      if (typeof child?.effect !== "function") return;',
-    '      const forms = child.get?.("configForms") ?? child.configForms;',
+    '      const forms = formsOf(child);',
     '      if (typeof forms?.get !== "function") return;',
     '      const tools = (' + features + ').factory(require);',
     '      return tools.apply(child, forms);',
     '    }',
-    '    if (typeof ctx.inject === "function") ctx.inject(["slots", "locale", "configForms"], start);',
+    '    if (typeof formsOf(ctx)?.get !== "function" && typeof ctx.inject === "function") ctx.inject(["slots", "locale", "configForms"], start);',
     '    else start(ctx);',
     '  }',
     '}) });', '',
