@@ -67,9 +67,6 @@ jobs:
         working-directory: .reference
         run: |
           cp -R ../dist/full/deep/lib/. lib/
-          # Update preset fixtures and module paths only in the replay checkout.
-          # Keep the original UI tests on their reference UI. The Evolve UI
-          # runs separately using React and the real integrated configuration.
-          sed -i -E "s@(['\"])deep-ptc\\1@\\1evolve-ptc\\1@g; s@Deep PTC session@Evolve PTC session@g" test/{attention,card-routes,card-runner,cards,creative-state,deep-group*,group-system*,project-*,skill-*,sleep-virtual-quota,task-*,tool-state-root,virtual-dsh}.test.mjs
-          sed -i -E 's@dsh-deep-ptc-mode/(terminal|executor|guard|jobs-tool|project-tool)\b@dsh-evolve-ptc/deep/\1@g' test/{card-runner,project-cards}.test.mjs
+          cp ../dist/full/lib/client.js lib/client.js
+          node ../scripts/prepare-replay.mjs
           node --test test/{attention,card-routes,card-runner,cards-ui,cards,creative-state,deep-group*,group-system*,panel-ui,project-*,skill-*,sleep-virtual-quota,task-*,tool-state-root,virtual-dsh}.test.mjs
