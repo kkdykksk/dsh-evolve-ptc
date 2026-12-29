@@ -17,11 +17,14 @@ import { readReview } from '../cards/review-versions.mjs';
 import { acceptanceProgress } from './brief-progress.mjs';
 import { messageContent } from './brief-text.mjs';
 
-export const SECTIONS = ['goal', 'constraint', 'acceptance', 'context', 'question'];
-export const PREFIX = { goal: 'G', constraint: 'C', acceptance: 'A', context: 'K', question: 'O' };
+import { ITEM_PREFIX, ITEM_SECTIONS, nextIds } from './task-sections.mjs';
+
+export const SECTIONS = [...ITEM_SECTIONS, 'question'];
+export const PREFIX = { ...ITEM_PREFIX, question: 'O' };
 const SECTION_OF = Object.fromEntries(Object.entries(PREFIX).map(([section, prefix]) => [prefix, section]));
 export const SECTION_TITLES = {
   goal: 'Goals', constraint: 'Constraints', acceptance: 'Acceptance — verify each item as soon as its work is done and mark it done then, not only at the end',
+  step: 'Execution steps (preview)', deliverable: 'Deliverables (preview)',
   context: 'Context', question: 'Open questions — settle with the user (ask_user)',
 };
 export const STATUSES = ['open', 'done', 'dropped'];
@@ -32,7 +35,7 @@ export const MAX_MESSAGES = 16;
 export const MAX_MESSAGE = 6000;
 const MAX_SKIPS = 24;
 const MIN_QUOTE = 2;
-const ITEM_ID = /^[GCAKO][1-9]\d{0,2}$/u;
+const ITEM_ID = /^[A-Z][1-9]\d{0,2}$/u;
 export const REF = /^m\d{1,9}$/u;
 
 const flat = value => typeof value === 'string' ? value.replace(/\s+/gu, ' ').trim() : '';
@@ -57,7 +60,7 @@ export function taskTitle(brief) {
 }
 
 export function blankBrief() {
-  return { v: 1, rev: 0, turn: 0, updatedTurn: -1, next: { G: 1, C: 1, A: 1, K: 1, O: 1 }, items: [], messages: [], versions: [] };
+  return { v: 1, rev: 0, turn: 0, updatedTurn: -1, next: { ...nextIds(), O: 1 }, items: [], messages: [], versions: [] };
 }
 
 // ---- Messages and coverage --------------------------------------------------------------------
@@ -167,7 +170,7 @@ const changeText = changes => [...changes.added.map(id => `+${id}`), ...changes.
  */
 export function applyUpdate(brief, args, turn, sections = SECTIONS) {
   const rejected = [];
-  const next = { ...brief.next };
+  const next = { ...brief.next, ...nextIds(brief.items, brief.next) };
   let items = brief.items.map(item => ({ ...item }));
   const changes = { added: [], changed: [], removed: [], done: [] };
   const byId = id => items.find(item => item.id === id);

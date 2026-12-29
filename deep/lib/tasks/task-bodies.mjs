@@ -8,6 +8,7 @@
 // The confirm and adjust bodies are built by the server from the task state (lib/tasks/task-tool.mjs),
 // never copied from the model's arguments: what the user confirms is exactly what gets recorded.
 
+import { ITEM_SECTIONS, isPreview, itemSection } from './task-sections.mjs';
 import { objects, text } from '../cards/card-blocks.mjs';
 import { QUESTION_KIND, readAnswers, readQuestionInput, storedAnswers } from '../cards/card-questions.mjs';
 
@@ -19,12 +20,11 @@ export const TASK_KINDS = [TASK_ASK, TASK_CONFIRM, TASK_ADJUST];
 /** Question groups of a task-ask card, in the order the card shows them. */
 export const ASK_GROUPS = ['goal', 'detail', 'requirement'];
 /** Item sections a task card holds (task-brief.mjs SECTIONS without open questions). */
-export const ITEM_SECTIONS = ['goal', 'constraint', 'acceptance', 'context'];
+export { ITEM_SECTIONS };
 /** What a confirm card is for: a new task, confirming again after the user wrote, or keeping the card as it is. */
 export const CONFIRM_MODES = ['new', 'reconfirm', 'keep'];
 export const ADJUST_OPS = ['add', 'edit', 'remove', 'drop'];
 
-const ITEM_ID = /^[GCAK][1-9]\d{0,2}$/u;
 const MAX_TITLE = 120;
 const MAX_NOTE = 600;
 const MAX_ITEMS = 200;
@@ -58,9 +58,9 @@ export const storedAskAnswers = storedAnswers;
 
 function readItem(value, path, issues) {
   if (!objects(value)) { issues.push(path + ': expected an object'); return undefined; }
-  const id = text(value.id, 4);
-  if (!ITEM_ID.test(id)) issues.push(path + '.id: use G1, C2, A3 or K4');
+  const id = text(value.id, 5);
   const section = ITEM_SECTIONS.includes(value.section) ? value.section : undefined;
+  if (!section || itemSection(id) !== section) issues.push(path + '.id: match the section (G1, C1, S1, D1, A1 or K1)');
   if (section === undefined) issues.push(path + '.section: use ' + ITEM_SECTIONS.join(', '));
   const body = text(value.text, MAX_ITEM);
   if (body === '') issues.push(path + '.text: required');
@@ -126,9 +126,13 @@ function readRow(value, index, issues) {
   const row = { key: 'r' + (index + 1), op };
   if (op !== 'drop') {
     if (op !== 'add') {
-      const id = text(value.id, 4);
-      if (!ITEM_ID.test(id)) issues.push(path + '.id: the item this row changes');
-      else row.id = id;
+      const id = text(value.id, 5);
+      const section = itemSection(id);
+      if (!section) issues.push(path + '.id: the item this row changes');
+      else {
+        row.id = id;
+        if (isPreview(section)) row.section = section;
+      }
     }
     if (op === 'add') {
       if (!ITEM_SECTIONS.includes(value.section)) issues.push(path + '.section: use ' + ITEM_SECTIONS.join(', '));

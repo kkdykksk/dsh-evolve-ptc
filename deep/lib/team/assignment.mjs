@@ -1,4 +1,5 @@
 import { taskRuntime, taskToolDefinition } from '../tasks/task-tool.mjs';
+import { ITEM_SECTIONS } from '../tasks/task-bodies.mjs';
 import { fileDraft } from '../tasks/task-draft.mjs';
 import { taskView, currentVersion, liveItems } from '../tasks/task-state.mjs';
 import { ledgerRuntime } from '../interaction/ledger.mjs';
@@ -49,7 +50,7 @@ export async function coordinateTask(ctx, session, actor, input, { task, executi
       section: item?.section, text: typeof item?.text === 'string' ? item.text.trim() : '', inferred: true,
     })) : [];
     if (!items.length || items.length > 40 || items.some(i => !i.text || i.text.length > 600 ||
-      !['goal','acceptance','constraint','context'].includes(i.section)) ||
+      !ITEM_SECTIONS.includes(i.section)) ||
       !items.some(i => i.section === 'goal') || !items.some(i => i.section === 'acceptance')) {
       throw new Error('Propose the full task including a goal and acceptance check (1–40 items).');
     }

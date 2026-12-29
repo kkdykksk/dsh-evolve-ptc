@@ -1,4 +1,4 @@
-# Evolve PTC 0.6.0
+# Evolve PTC 0.6.1
 
 [English](README.md) · [下载与界面预览](https://github.com/kkdykksk/dsh-evolve-ptc/actions/workflows/check.yml?query=branch%3Afeat%2Fevolve-deep-3.5) · [真机验收清单](docs/LOCAL-ACCEPTANCE.zh.md) · [开发说明](docs/INTEGRATION.md)
 
@@ -8,7 +8,7 @@
 
 1. 备份当前配置、会话、Evolve 数据和项目卡。建议先在新的测试配置中安装。0.5.0 双预设已合并，原 Evolve 预设和配置标识保持不变。旧 `deep-ptc` 会话与独立设置不会自动迁移，请保留原配置以便继续处理或回退。
 2. 选择目标提交对应的绿色 [Evolve checks](https://github.com/kkdykksk/dsh-evolve-ptc/actions/workflows/check.yml?query=branch%3Afeat%2Fevolve-deep-3.5)，下载并解压 `evolve-ptc-packages`。按照 `SHA256SUMS` 检查选中的文件。
-3. **桌面版**在插件管理器导入 `desktop/dsh-evolve-ptc-0.6.0.tgz`。**dsh-TUI** 单独安装 `terminal/dsh-evolve-ptc-0.6.0-tui.tgz`。两个包都包含后端。同一配置只启用一份，请勿同时启用原版 Deep，以免事件和路由冲突。
+3. **桌面版**在插件管理器导入 `desktop/dsh-evolve-ptc-0.6.1.tgz`。**dsh-TUI** 单独安装 `terminal/dsh-evolve-ptc-0.6.1-tui.tgz`。两个包都包含后端。同一配置只启用一份，请勿同时启用原版 Deep，以免事件和路由冲突。
 4. 重启 DSH，桌面版刷新页面，新建 **进化 PTC** 会话。打开设置，搜索 `taskSystem`，按 Enter 定位任务系统。如果只显示旧表单，检查正在运行的插件版本、配置表单服务和宿主日志。
 
 适用于 0.3.0-rc.1 起的 DSH RC 版本，Node.js 须满足 `^24.22.3 || >=26.13.1`。如使用目录链接安装，请保留源码目录。回退时停用新版并恢复备份。
@@ -16,8 +16,14 @@
 也可在桌面版使用插件工具，将路径替换为实际的绝对路径。
 
 ```js
-plugin_manager({ action: "install_bundle", target: "C:/path/desktop/dsh-evolve-ptc-0.6.0.tgz" })
+plugin_manager({ action: "install_bundle", target: "C:/path/desktop/dsh-evolve-ptc-0.6.1.tgz" })
 ```
+
+## 确认前看执行计划
+
+新任务卡会提示模型用你的语言填写 **执行步骤**（S，按顺序列出 2–6 项）和 **交付物**（D，列出 1–3 项内容与形式）。两组都标为预览。点「需要修改」可以给单独一项留言。终端用户可选「查看逐项内容」。
+
+确认后可在约定范围内微调。改变方向或范围需要在调整卡上重新征得同意。只有目标和验收项需要逐项提供通过证据。旧卡无须补填。独立的 `evolve_task` 文件清单不受影响。
 
 ## 找到需要的功能
 

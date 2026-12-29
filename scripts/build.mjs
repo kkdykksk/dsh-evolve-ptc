@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import yaml from 'js-yaml';
+import { adaptTaskPreview } from './task-preview.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const vendor = join(root, 'vendor/deep-ptc');
@@ -65,7 +66,7 @@ Object.assign(patch[0].insert[1], { id: 'evolve-ptc-tui', name: target.name + '/
 writeFileSync(join(tui, 'cordis.patch.yml'), yaml.dump(patch));
 for (const file of readdirSync(join(terminal, 'lib')).filter(path => path.endsWith('.js'))) {
   const path = join(terminal, 'lib', file);
-  writeFileSync(path, read(path).replaceAll('dsh-deep-ptc-mode/presence', 'dsh-evolve-ptc/deep/presence')
+  writeFileSync(path, adaptTaskPreview('tui/lib/' + file, read(path)).replaceAll('dsh-deep-ptc-mode/presence', 'dsh-evolve-ptc/deep/presence')
     .replaceAll("'deep-ptc-tui'", "'evolve-ptc-tui'").replaceAll('Deep PTC', 'Evolve PTC'));
 }
 target.version += '-tui';

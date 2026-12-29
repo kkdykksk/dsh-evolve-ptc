@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
+import { adaptTaskPreview } from './task-preview.mjs';
 import { adaptServer } from './unified-server.mjs';
 import { profileAdapter } from './profile-adapter.mjs';
 import { transformGuard } from './unified-guard.mjs';
@@ -31,12 +32,14 @@ for (const file of Object.keys(lock.files)) {
   const content = readFileSync(join(pinned, file));
   const next = /\.(?:json|mjs)$/.test(file)
     ? transformGuard(file, profileAdapter(file, adaptServer(file, content.toString('utf8')))) : content;
-  output('deep/' + file, next);
+  const taskSource = file === 'lib/skill/bundled-skills/task-cards.md' ? content.toString('utf8') : next;
+  output('deep/' + file, adaptTaskPreview(file, taskSource));
 }
-const client = buildUnifiedClient(
+output('deep/lib/tasks/task-sections.mjs', readFileSync(join(root, 'src/task-sections.mjs'), 'utf8').replaceAll('\r\n', '\n'));
+const client = adaptTaskPreview('lib/client.js', buildUnifiedClient(
   readFileSync(join(root, 'src/evolve-client.js'), 'utf8').replaceAll('\r\n', '\n'),
   readFileSync(join(pinned, 'lib/client.js'), 'utf8'),
-);
+));
 new Script(client);
 output('lib/client.js', client);
 for (const entry of readdirSync(join(root, 'deep'), { recursive: true, withFileTypes: true })) {

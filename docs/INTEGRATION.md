@@ -9,6 +9,12 @@ The root package and both archives enter through `lib/unified.mjs`. The profile 
 - `scripts/unified-client.mjs` assembles one desktop module from `src/evolve-client.js` and the locked upstream client. Four feature panels and one developer panel share the host form. The terminal adapter skips desktop routes, virtual instances, the mobile mirror and notification layers.
 - Internal `/deep-ptc` routes, storage, command and event keys remain stable. Keep the original plugin in a separate profile. No automatic conversion of a Deep session into an Evolve session is attempted.
 
+## Task card previews
+
+Edit `src/task-sections.mjs` for task prefixes, counter recovery and model guidance. The generator copies it into the runtime. `scripts/task-preview.mjs` adapts the locked server, bundled task skill and composed desktop client. The TUI applies the same adapter during staging. The task projection uses cache version 5 and replays record version 1. Old drafts can omit S/D counters. Ordered steps retain insertion order, including after edits and partial adjustments. Neither preview is a completion check or a scope change that can clear a host refusal.
+
+The desktop test suite exercises tool execution, ledger responses, projections, notices and mobile questions. The integrated TUI suite also runs `test/task-preview.tui.mjs`. Chrome checks the waiting dock for new, kept, adjusted and historical cards. The preview artifact includes confirmation and adjustment screenshots for each language and viewport.
+
 ## Reproduce and review
 
 [Deep PTC 3.7.0](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/tree/1b78b31ee055f9cde9ae7e270f1bf1b3664f2347) is distributed under MIT, copyright 2026 lishize20040802-rgb. Its license accompanies the engine and the TUI.

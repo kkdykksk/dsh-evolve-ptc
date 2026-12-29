@@ -5,6 +5,7 @@
 // implicit need is marked inferred, and text with no task content is skipped, so nothing the user
 // said goes missing. A draft starts from the task in force, so a reconfirmation shows the whole card.
 
+import { isPreview } from './task-sections.mjs';
 import { applyUpdate } from './task-brief.mjs';
 import { ITEM_SECTIONS } from './task-bodies.mjs';
 import { blankCounters, countersOf, currentVersion } from './task-state.mjs';
@@ -31,9 +32,9 @@ export function fileDraft(state, args) {
   const result = applyUpdate(brief, { items: args.items, remove: args.remove, skip: args.skip }, state.turn, ITEM_SECTIONS);
   const { O: _o, ...next } = result.brief.next;
   const draft = { items: result.brief.items.map(fromBrief), next, ...base.base ? { base: base.base } : {} };
-  // A changed quote, source mark or context note alone cannot release a refused task.
+  // A changed quote, source mark, preview or context note alone cannot release a refused task.
   if (base.requiresHostShutdown) {
-    const scope = rows => JSON.stringify(rows.filter(row => row.section !== 'context')
+    const scope = rows => JSON.stringify(rows.filter(row => row.section !== 'context' && !isPreview(row.section))
       .map(row => [row.section, row.text.trim().replace(/\s+/gu, ' ')]).sort());
     if (scope(base.items) === scope(draft.items)) draft.requiresHostShutdown = true;
   }

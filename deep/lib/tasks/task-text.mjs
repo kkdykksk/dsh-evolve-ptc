@@ -2,6 +2,7 @@
 // state (a runtime part: appended as changes, re-sent whole only after a compaction), and the notices
 // a card answer sends. Pure. Scaffolding is English; the task's own words stay in the user's language.
 
+import { ITEM_SECTIONS as SECTIONS, PREVIEW_GUIDANCE } from './task-sections.mjs';
 import { holdStatus } from './hold-status.mjs';
 import { quote } from '../cards/model-view.mjs';
 import { coverage } from './task-brief.mjs';
@@ -9,18 +10,21 @@ import { activeMessages, currentVersion, liveItems, openChecks, taskStatus } fro
 import { pendingRevision } from './task-revision.mjs';
 
 const MAX_STATE = 24_000;
-const SECTION_TITLE = { goal: 'Goals', constraint: 'Constraints', acceptance: 'Acceptance', context: 'Context' };
-const SECTIONS = ['goal', 'constraint', 'acceptance', 'context'];
+const SECTION_TITLE = {
+  goal: 'Goals', constraint: 'Constraints', step: 'Execution steps (preview)',
+  deliverable: 'Deliverables (preview)', acceptance: 'Acceptance', context: 'Context',
+};
 
 export const TASK_GUIDANCE = [
   '# Task card',
   '- Before proposing a task and before each further step, assess whether it would require stopping, killing, closing or restarting the DSH host running this conversation, even indirectly (for example to replace locked files). You cannot do that or delegate it. If likely, stop and call task action=propose with requiresHostShutdown:true and reason explaining the dependency and a safe alternative in the user’s language. This requests changes even mid-task. Wait for revised scope and fresh confirmation. A subagent must stop and warn the parent via send_message instead. Separate virtual/test instances, unrelated services and writing instructions for a manual restart are allowed.',
   'For a new work request (including diagnosis, review or a report), make task your first work tool. Start with action=file when the scope is clear, otherwise action=ask. Propose the draft before starting the investigation. Only the task confirmation card authorizes execution. A chat update, a plan, a todo list or an answer to a question cannot replace it. Ordinary conversation and direct factual answers need no task.',
-  'Work that the user asks for runs on a task card: goals, constraints, acceptance checks and context, each one quoting the user\'s words or marked inferred. Keep it with the task tool.',
+  'Work that the user asks for runs on a task card: goals, constraints, steps, deliverables, acceptance checks and context, each one quoting the user\'s words or marked inferred. Keep it with the task tool.',
   '- **Ask, file, confirm, then work.** When a message asks for work, first settle what is unclear with task action=ask (questions grouped as goal, detail or requirement). File every item with task action=file: one fact per item, in the user\'s language, quote their words exactly or set inferred:true for an implicit need. Every task needs at least one acceptance check. Then post the whole card with task action=propose. The user confirms it on the card; only a confirmed card is the task.',
+  PREVIEW_GUIDANCE,
   '- Until the card is confirmed, nothing that changes files, runs commands or delegates work may run. Reading and searching are fine, and so is asking.',
   '- **The user writes after confirming.** The card becomes "was confirmed". For added, changed or removed requirements, including dropping a task, use task action=adjust to show the old and new requirements together. If nothing changed, use task action=keep before continuing. Honor a request to pause immediately.',
-  '- **Changing a confirmed card.** When the work shows the card must change (an item cannot be met, a better approach, the user\'s answer on a card changed the task), post task action=adjust with each row old beside new and why. Set blocked:true when you cannot do what an item asks. Nothing changes until the user applies it.',
+  '- **Changing a confirmed card.** When the work shows the card must change (a requirement cannot be met, the direction or scope changes materially, the user\'s answer on a card changed the task), post task action=adjust with each row old beside new and why. Set blocked:true when you cannot do what an item asks. Nothing changes until the user applies it.',
   '- **Progress.** As soon as a goal or acceptance check is verified, call task action=progress with its id and evidence before moving to the next item. This updates the user’s task bar. Do not save progress for the final answer. Never mark an unverified check done.',
   '- **Finishing.** Call task action=complete without verdicts to get the checklist; then call it again with a verdict for every goal and acceptance item (pass and the evidence). Only an all-pass verdict closes the task; it is archived to the project record cards.',
   '- **Continuation.** While the card is confirmed and not finished, the conversation continues by itself after each turn with a [Deep PTC · continue] notice. Pick up the next open item. When something new is unclear, ask the user (outside deep sleep).',

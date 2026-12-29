@@ -1,3 +1,4 @@
+import { ITEM_PREFIX, PREVIEW_GUIDANCE, previewHint } from './task-sections.mjs';
 import { isSide, SIDE_READ_ONLY } from '../core/rc-host.mjs';
 // The `task` tool: how the model keeps the task card. Bound to the installed runtime at call time
 // (lib/tasks/task-context.mjs sets `taskRuntime.api`; a Deep PTC preset row registers the tool).
@@ -86,6 +87,7 @@ async function file(api, session, state, args) {
   const missingGoal = !after.draft.items.some(item => item.section === 'goal');
   const missingAcceptance = !after.draft.items.some(item => item.section === 'acceptance');
   const unfiled = unfiledText(after);
+  const hint = previewHint(after.draft.items);
   const incomplete = missingGoal || missingAcceptance || unfiled.length || result.rejected.length;
   return { draft: after.draft.rev, changes: result.text || 'none', items: after.draft.items.length,
     ...result.rejected.length ? { rejected: result.rejected } : {},
@@ -94,7 +96,7 @@ async function file(api, session, state, args) {
     ...unfiled.length ? { unfiled } : {},
     next: incomplete
       ? 'Use task action=file to correct rejected items and fill gaps. Get exact quotes with action=source using refs from action=read. Skip only text with no remaining task content. Ask if unclear.'
-      : 'Post this draft with task action=propose. Wait for user confirmation.' };
+      : hint || 'Post this draft with task action=propose. Wait for user confirmation.' };
 }
 
 // Also works mid-task. Persist the pending draft before posting so that a dismissal,
@@ -256,15 +258,14 @@ async function assign(api, exec, args) {
   const target = typeof args.child === 'string' ? args.child.trim() : '';
   const title = clip(args.title, 120);
   if (!title || !Array.isArray(args.items) || !args.items.length || args.items.length > 40) throw new Error('assign needs a title and 1–40 items.');
-  const counters = { goal: 0, constraint: 0, acceptance: 0, context: 0 };
-  const prefix = { goal: 'G', constraint: 'C', acceptance: 'A', context: 'K' };
+  const next = countersOf([]);
   const lines = args.items.map(item => {
     const text = clip(item?.text, MAX_TEXT);
-    if (!text || !ITEM_SECTIONS.includes(item?.section)) throw new Error('Each item needs text and a goal, constraint, acceptance or context section.');
-    counters[item.section] += 1;
-    return `- ${prefix[item.section]}${counters[item.section]} ${item.section}: ${text}`;
+    if (!text || !ITEM_SECTIONS.includes(item?.section)) throw new Error('Each item needs text and a section from ' + ITEM_SECTIONS.join(', ') + '.');
+    const prefix = ITEM_PREFIX[item.section];
+    return `- ${prefix}${next[prefix]++} ${item.section}: ${text}`;
   });
-  if (!counters.goal) throw new Error('Give the child at least one goal.');
+  if (next.G === 1) throw new Error('Give the child at least one goal.');
   const text = ['[Deep PTC task assignment]', title, ...lines, 'This task card is confirmed: work on it, record progress with task action=progress and close it with task action=complete.'].join('\n');
   // Without a child: the card as the start of a new subagent's prompt, confirmed when it arrives.
   if (!target) return { prompt: text, next: 'Start the subagent with this text at the very beginning of its prompt (add anything else after it); the subagent receives it as its confirmed task card.' };
@@ -292,14 +293,12 @@ async function report(api, exec, args) {
   return { ...result, ...filed ? { card: `v${filed}` } : {}, next: 'The parent sees this internal card' + (filed ? ' and your task card has the user’s items' : '') + '. Now do what the user asked, and answer them here.' };
 }
 
-const PREFIX_OF = { goal: 'G', constraint: 'C', acceptance: 'A', context: 'K' };
-
 /** Add the user's items to a subagent's task card as a confirmed version; returns its number. */
 async function fileDirect(api, session, items) {
   const current = currentVersion(api.read(session))?.items ?? [];
   const next = countersOf(current);
   const added = items.map(item => {
-    const prefix = PREFIX_OF[item.section];
+    const prefix = ITEM_PREFIX[item.section];
     return { id: `${prefix}${next[prefix]++}`, section: item.section, text: item.text, quote: item.text };
   });
   await api.append(session, records.confirm([...current, ...added], 'direct'));
@@ -310,8 +309,8 @@ async function fileDirect(api, session, items) {
 
 export function taskToolDefinition(runtime = taskRuntime) {
   const item = { type: 'object', additionalProperties: false, required: ['text'], properties: {
-    id: { type: 'string', description: 'file: an existing draft item (G1, C2, …) to reword; omit for a new item.' },
-    section: { type: 'string', enum: ITEM_SECTIONS, description: 'New items: goal, constraint, acceptance or context.' },
+    id: { type: 'string', description: 'file: an existing draft item (G1, C2, S1, D1, …) to reword; omit for a new item.' },
+    section: { type: 'string', enum: ITEM_SECTIONS, description: 'New items: goal, constraint, step, deliverable, acceptance or context. Keep steps in execution order. Describe the content and format of each deliverable.' },
     text: { type: 'string', description: 'One self-contained fact in the user\'s language.' },
     quote: { type: 'string', description: 'The user\'s words this item restates, copied exactly.' },
     from: { type: 'string', description: 'Message ref (m…) the quote is from; default: the newest message containing it.' },
@@ -322,7 +321,7 @@ export function taskToolDefinition(runtime = taskRuntime) {
   return {
     name: TASK_TOOL,
     resident: true,
-    description: 'Keep this conversation\'s task card. ask posts questions grouped as goal, detail or requirement. file adds, rewords or removes draft items (quote the user exactly, or inferred:true) and skips text with no task content. propose posts the whole draft for the user to confirm. keep re-confirms the card after the user wrote without changing anything. adjust proposes rows old beside new on a confirmed card (blocked:true when an item cannot be met; op drop gives the task up). progress records finished checks with evidence. read returns the card, the draft and coverage; source returns a user message\'s original text. complete returns the checklist, then closes the task once every goal and acceptance item has a passing verdict. assign sends a confirmed task card to a direct continuable subagent (child), or without child returns it as the start of a new subagent’s prompt; report (subagents) passes what the user told you to the parent. sleep posts the deep sleep confirmation card for the confirmed task. pause puts execution on hold when the user asks you to wait (reason: their words); only the user resumes it.',
+    description: 'Keep this conversation\'s task card. ask posts questions grouped as goal, detail or requirement. file adds, rewords or removes draft items (quote the user exactly, or inferred:true) and skips text with no task content. ' + PREVIEW_GUIDANCE + ' propose posts the whole draft for the user to confirm. keep re-confirms the card after the user wrote without changing anything. adjust proposes rows old beside new on a confirmed card (blocked:true when an item cannot be met; op drop gives the task up). progress records finished checks with evidence. read returns the card, the draft and coverage; source returns a user message\'s original text. complete returns the checklist, then closes the task once every goal and acceptance item has a passing verdict. assign sends a confirmed task card to a direct continuable subagent (child), or without child returns it as the start of a new subagent’s prompt; report (subagents) passes what the user told you to the parent. sleep posts the deep sleep confirmation card for the confirmed task. pause puts execution on hold when the user asks you to wait (reason: their words); only the user resumes it.',
     parameters: { type: 'object', additionalProperties: false, required: ['action'], properties: {
       action: { type: 'string', enum: ['ask', 'file', 'propose', 'keep', 'adjust', 'progress', 'read', 'source', 'complete', 'assign', 'report', 'sleep', 'pause'] },
       title: { type: 'string', description: 'ask, propose, keep, adjust: the card title. assign: the assignment. complete: the task in one line. report: the user\'s request.' },
@@ -345,7 +344,7 @@ export function taskToolDefinition(runtime = taskRuntime) {
       } } },
       done: { type: 'array', description: 'progress: finished items.', items: { type: 'object', additionalProperties: false, required: ['id'],
         properties: { id: { type: 'string' }, evidence: { type: 'string', description: 'How you verified it.' } } } },
-      verdicts: { type: 'array', description: 'complete: one verdict per goal and acceptance item.', items: { type: 'object', additionalProperties: false, required: ['id', 'pass'],
+      verdicts: { type: 'array', description: 'complete: one verdict per goal and acceptance item only. Never score a preview.', items: { type: 'object', additionalProperties: false, required: ['id', 'pass'],
         properties: { id: { type: 'string' }, pass: { type: 'boolean' }, evidence: { type: 'string' } } } },
       summary: { type: 'string', description: 'complete: the outcome in one line. report: how the user\'s words change the assignment.' },
       ref: { type: 'string', description: 'source: the message ref (m…).' },

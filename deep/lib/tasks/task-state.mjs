@@ -31,7 +31,7 @@ import { CARD_SOURCE, CHANNELS, SYSTEM_SOURCE, isValidInteraction } from '../int
 import { MAX_MESSAGES, MAX_MESSAGE } from './task-brief.mjs';
 import { messageContent } from './brief-text.mjs';
 import { cardAnswerText } from './brief-state.mjs';
-import { ITEM_SECTIONS } from './task-bodies.mjs';
+import { itemSection, nextIds } from './task-sections.mjs';
 import { pendingRevision, revisionText } from './task-revision.mjs';
 
 export const TASK_EVENT = 'plugin:dsh-deep-ptc-mode/task';
@@ -43,14 +43,13 @@ export const STATUSES = ['none', 'pending', 'confirmed', 'was-confirmed', 'done'
 const MAX_VERSIONS = 40;
 const MAX_TASKS = 20;
 const MAX_EVIDENCE = 400;
-const ITEM_ID = /^[GCAK][1-9]\d{0,2}$/u;
 const MARKS = ['skipped', 'condensed', 'pending', 'stubSeq'];
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const appended = event => event?.type === 'user/message' && (event.surfaceOp === undefined || event.surfaceOp === 'append');
 const kindOf = event => event?.data?.source?.kind;
 
-export const blankCounters = () => ({ G: 1, C: 1, A: 1, K: 1 });
+export const blankCounters = () => nextIds();
 
 export function blankTask() {
   return { v: RECORD_VERSION, turn: 0, rev: 0, draft: null, versions: [], progress: {}, messages: [], rounds: 0, paused: false, tasks: [] };
@@ -94,14 +93,7 @@ export function titleOf(items) {
 export const activeMessages = state => Number.isSafeInteger(state.since) ? state.messages.filter(message => !(message.seq <= state.since)) : state.messages;
 
 /** The next free id per section after these items. */
-export function countersOf(items) {
-  const next = blankCounters();
-  for (const item of items) {
-    const prefix = item.id?.[0], number = Number(item.id?.slice(1));
-    if (next[prefix] !== undefined && Number.isSafeInteger(number) && number >= next[prefix]) next[prefix] = number + 1;
-  }
-  return next;
-}
+export const countersOf = items => nextIds(items);
 
 // ---- Records -----------------------------------------------------------------------------------
 // The runtime builds records; only the fold interprets them. Message marks (skipped spans, condensed
@@ -148,7 +140,7 @@ function readRelease(state, record, seq) {
 
 function readItems(value) {
   if (!Array.isArray(value)) return undefined;
-  const items = value.filter(item => isRecord(item) && ITEM_ID.test(item.id) && ITEM_SECTIONS.includes(item.section) && typeof item.text === 'string')
+  const items = value.filter(item => isRecord(item) && typeof item.section === 'string' && itemSection(item.id) === item.section && typeof item.text === 'string')
     .map(({ id, section, text, quote, from, inferred }) => ({ id, section, text,
       ...typeof quote === 'string' && quote ? { quote } : {}, ...typeof from === 'string' && from ? { from } : {}, ...inferred === true ? { inferred: true } : {} }));
   return items;
@@ -185,8 +177,8 @@ export function readAssignment(text) {
   if (typeof text !== 'string' || !text.startsWith('[Deep PTC task assignment]')) return undefined;
   const items = [];
   for (const line of text.split('\n')) {
-    const match = /^- ([GCAK][1-9]\d{0,2}) (goal|constraint|acceptance|context): (.+)$/u.exec(line.trim());
-    if (match) items.push({ id: match[1], section: match[2], text: match[3].trim() });
+    const match = /^- ([A-Z]\d{1,3}) ([a-z]+): (.+)$/u.exec(line.trim());
+    if (match && itemSection(match[1]) === match[2]) items.push({ id: match[1], section: match[2], text: match[3].trim() });
   }
   return items.some(item => item.section === 'goal') ? items : undefined;
 }
@@ -256,7 +248,7 @@ export function foldTask(state, event) {
       if (record.draft === null) return { ...state, rev: state.rev + 1, draft: null, messages };
       if (!isRecord(record.draft)) return state;
       const items = readItems(record.draft.items) ?? [];
-      const next = isRecord(record.draft.next) ? record.draft.next : blankCounters();
+      const next = nextIds(items, record.draft.next);
       return { ...state, rev: state.rev + 1, draft: { rev: state.rev + 1, items, next,
         ...record.draft.requiresHostShutdown === true ? { requiresHostShutdown: true } : {},
         ...Number.isSafeInteger(record.draft.base) ? { base: record.draft.base } : {} }, messages };

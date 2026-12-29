@@ -21,7 +21,7 @@ const PROTOCOL_VERSION = '2024-11-05';
 export const MCP_TOOLS = Object.freeze([
   {
     name: 'deep_group_read_state',
-    description: 'Read current Evolve PTC session state: confirmed task card (G/C/A), workspace project cards, deep sleep status, active Deep Group members, and incoming inter-agent cards.',
+    description: 'Read current Evolve PTC session state: confirmed task card (G/C/S/D/A/K, S and D are previews), workspace project cards, deep sleep status, active Deep Group members, and incoming inter-agent cards.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -107,7 +107,7 @@ export const MCP_TOOLS = Object.freeze([
       required: ['op'],
       properties: {
         op: { type: 'string', description: hint + ' Use overview {domain?,minimum?:1..5} for roster and load, system.view for checkpoints. Leader advice requests require help.ask and one-time user approval.' },
-        args: { type: 'object', description: 'overview {domain?} reads progress, source-tagged inbox, leaderRev, task.rev, briefs and leader-only ranked candidates without sending receipts. project.read returns shared project cards. Leader only: task.propose {leaderRev,taskRev,items:[{section:goal|constraint|acceptance|context,text}],requiresHostShutdown?,reason?}, task.progress {leaderRev,taskRev,done:[{id,evidence}]}, task.complete {leaderRev,taskRev,verdicts?:[{id,pass,evidence}]}; item.create {leaderRev,title,owner,reviewers,dependsOn}, item.update and item.close also need itemId,expectRev. brief.publish {leaderRev,taskVersion,title,body,minutes?,id?,expectRev?}, brief.withdraw {leaderRev,id,expectRev}. child.open {itemId,expectRev,title}, child.finish {itemId,expectRev,childId,summary} report own native children only.' },
+        args: { type: 'object', description: 'overview {domain?} reads progress, source-tagged inbox, leaderRev, task.rev, briefs and leader-only ranked candidates without sending receipts. project.read returns shared project cards. Leader only: task.propose {leaderRev,taskRev,items:[{section:goal|constraint|step|deliverable|acceptance|context,text}],requiresHostShutdown?,reason?} with 2–6 ordered steps and 1–3 deliverables as previews. Only goals and acceptance need verdicts. task.progress {leaderRev,taskRev,done:[{id,evidence}]}, task.complete {leaderRev,taskRev,verdicts?:[{id,pass,evidence}]}; item.create {leaderRev,title,owner,reviewers,dependsOn}, item.update and item.close also need itemId,expectRev. brief.publish {leaderRev,taskVersion,title,body,minutes?,id?,expectRev?}, brief.withdraw {leaderRev,id,expectRev}. child.open {itemId,expectRev,title}, child.finish {itemId,expectRev,childId,summary} report own native children only.' },
       },
     },
   },

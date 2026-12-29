@@ -10,7 +10,8 @@ import { adjustedView, confirmedView, droppedView, rejectedView, reviseView } fr
 import { taskRuntime } from './task-tool.mjs';
 import { teamRuntime } from '../team/team-context.mjs';
 
-const PREFIX = { goal: 'G', constraint: 'C', acceptance: 'A', context: 'K' };
+import { ITEM_PREFIX as PREFIX } from './task-sections.mjs';
+
 // A task question's answers are the user's words to file; the card is not confirmed yet, so there is
 // nothing to continue or pause.
 export const TASK_ASK_NEXT = 'File what these answers settle with task action=file (quote the chosen option or their text), then propose the card.';

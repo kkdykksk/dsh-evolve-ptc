@@ -1,6 +1,6 @@
 {
   "name": "dsh-evolve-ptc",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Evolve PTC for DeepSeek Harness. One developer preset with task cards, Deep Group, skill management, virtual DSH, session handoffs, evidence and feedback rules.",
   "type": "module",
   "keywords": [
@@ -96,7 +96,7 @@
     "generate": "node scripts/generate.mjs",
     "prepack": "node scripts/generate.mjs --check",
     "test:unified": "node --test test/unified*.test.mjs",
-    "test:tui:integrated": "node --test \"dist/tui/tui/test/*.test.mjs\""
+    "test:tui:integrated": "node --test \"dist/tui/tui/test/*.test.mjs\" test/task-preview.tui.mjs"
   },
   "dependencies": {
     "js-yaml": "4.3.2"

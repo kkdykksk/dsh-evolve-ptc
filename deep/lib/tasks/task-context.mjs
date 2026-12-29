@@ -139,7 +139,7 @@ function reminderText(session) {
   const lead = row.steps === 0 ? `Before your first tool call: the user's latest message ${message.ref} is not on the task card.`
     : `The user's latest message ${message.ref} is still not on the task card.`;
   if (status === 'was-confirmed') return `${lead} ${WAS_CONFIRMED}`;
-  return `${lead} For work, including an investigation or report, use task action=file now with goals, constraints and acceptance checks, then task action=propose and wait for confirmation. If a requirement is unclear, use task action=ask first. An ordinary question card cannot confirm a task. For chat without work, answer directly.`;
+  return `${lead} For work, including an investigation or report, use task action=file now with goals, constraints, acceptance checks, 2–6 ordered steps and 1–3 deliverables, then task action=propose and wait for confirmation. If a requirement is unclear, use task action=ask first. An ordinary question card cannot confirm a task. For chat without work, answer directly.`;
 }
 
 const REGISTER_ATTEMPTS = 4;
@@ -149,8 +149,8 @@ export async function install(ctx, records_ = sessionRecords, options = {}) {
   const appendPluginRecord = await records_();
   const retry = { attempts: REGISTER_ATTEMPTS, backoffMs: Number.isFinite(options.installRetryMs) ? options.installRetryMs : REGISTER_BACKOFF_MS,
     onRetry: (error, attempt, attempts, wait) => ctx.logger?.warn?.('Deep PTC: the task projection did not register (attempt %d/%d: %s); retrying in %d ms', attempt, attempts, error.message, wait) };
-  // Rebuild cached delegation flags from the session header for ordinary forks (#114).
-  const projection = await registerProjection(ctx, { key: TASK_KEY, stateVersion: 4, stateSchema: { parse: parseTask },
+  // Rebuild per-section draft counters from v1 records, including four-section drafts.
+  const projection = await registerProjection(ctx, { key: TASK_KEY, stateVersion: 5, stateSchema: { parse: parseTask },
     init: header => ({ ...blankTask(), ...isSide({ header }) ? { side: true } : isSubagentSession({ header }) ? { delegated: true } : {} }), apply: foldTask,
     wire: { viewSchema: { parse: value => value }, view: taskView, summary: false } }, retry);
   // Conversations from before 2.8.2: their task brief stays readable, never in force.

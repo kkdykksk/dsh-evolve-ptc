@@ -1,4 +1,4 @@
-# Evolve PTC 0.6.0
+# Evolve PTC 0.6.1
 
 [简体中文](README.zh.md) · [Builds and previews](https://github.com/kkdykksk/dsh-evolve-ptc/actions/workflows/check.yml?query=branch%3Afeat%2Fevolve-deep-3.5) · [Integration guide](docs/INTEGRATION.md) · [Live acceptance checklist](docs/LOCAL-ACCEPTANCE.zh.md)
 
@@ -6,17 +6,21 @@ Start one **Evolve PTC** session in DeepSeek Harness. Use task and question card
 
 ## Install
 
-Download `evolve-ptc-packages` from the successful Evolve checks run for your commit. Extract the ZIP and check your archive against `SHA256SUMS`. Import `desktop/dsh-evolve-ptc-0.6.0.tgz` in the desktop manager. For dsh-TUI, use `terminal/dsh-evolve-ptc-0.6.0-tui.tgz` in a separate profile. Both packages include the backend. Use a DSH RC from 0.3.0-rc.1 onward and Node.js `^24.22.3 || >=26.13.1`.
+Download `evolve-ptc-packages` from the successful Evolve checks run for your commit. Extract the ZIP and check your archive against `SHA256SUMS`. Import `desktop/dsh-evolve-ptc-0.6.1.tgz` in the desktop manager. For dsh-TUI, use `terminal/dsh-evolve-ptc-0.6.1-tui.tgz` in a separate profile. Both packages include the backend. Use a DSH RC from 0.3.0-rc.1 onward and Node.js `^24.22.3 || >=26.13.1`.
 
 **Back up your profile, state and project cards before upgrading.** Try a fresh profile first. Keep the original Deep plugin in a separate profile because some routes, events and storage are shared. This release keeps Evolve's existing preset and settings IDs. It does not convert the old `deep-ptc` sessions or separate settings from 0.5.0. Retain the original profile for those sessions and for rollback. When comparing versions, isolate state roots and workspaces.
 
 Desktop users can also supply the absolute path to the plugin manager tool.
 
 ```js
-plugin_manager({ action: "install_bundle", target: "C:/path/desktop/dsh-evolve-ptc-0.6.0.tgz" })
+plugin_manager({ action: "install_bundle", target: "C:/path/desktop/dsh-evolve-ptc-0.6.1.tgz" })
 ```
 
 Restart DSH, refresh the page and start an Evolve PTC session. Check the loaded package version, availability of configuration forms and host logs if the five tabs are missing.
+
+## Review the plan before approving work
+
+The task card asks the model for 2–6 ordered **Execution steps** (S) and 1–3 **Deliverables** (D) in your language. Each deliverable describes the proposed content and format. Use **Request changes** to comment on individual items. These previews can vary within scope. Material changes to direction or scope require approval on an adjustment card. Only goals and acceptance checks require verdicts. Existing cards and the separate `evolve_task` checklist keep working.
 
 ## Find a setting
 

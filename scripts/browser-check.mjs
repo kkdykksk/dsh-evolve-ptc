@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
+import { readAdjustInput, readConfirmInput } from '../deep/lib/tasks/task-bodies.mjs';
 import { DEFAULTS } from '../lib/config.mjs';
 
 const require = createRequire(resolve(process.env.PREVIEW_TOOLS ?? '.', 'package.json'));
@@ -18,6 +19,69 @@ const colors = {
   dark: ['#191b20', '#f0f2fa', '#c5cbda', '#a9b3c7', '#394050', '#121418', '#83acff'],
 };
 
+// Feed the real waiting dock ledger entries validated by the task-body readers.
+// No production render hooks or DSH profile are needed.
+async function exerciseTaskCards(page, lang, width, theme) {
+  const zh = lang === 'zh';
+  const [steps, outputs] = zh ? ['执行步骤', '交付物'] : ['Execution steps', 'Deliverables'];
+  const title = zh ? '诊断 CSV 导入失败' : 'Diagnose CSV import failures';
+  const task = [
+    ['G1', 'goal', title],
+    ['C1', 'constraint', zh ? '保留原始文件' : 'Keep the source file unchanged'],
+    ['S1', 'step', zh ? '检查列名和编码' : 'Inspect column names and encoding'],
+    ['S2', 'step', zh ? '复现失败并定位行号' : 'Reproduce the error and locate the row'],
+    ['D1', 'deliverable', zh ? '一份 Markdown 诊断报告，附失败行号和修复建议' : 'A Markdown report with row numbers and suggested fixes'],
+    ['A1', 'acceptance', zh ? '列出失败行和原因' : 'List the failing rows and explain why'],
+  ].map(([id, section, text]) => ({ id, section, text, ...(section === 'goal' ? { quote: title } : { inferred: true }) }));
+  const open = async (mode, body) => {
+    assert(!body.issues, JSON.stringify(body.issues));
+    const version = { ...body.card, phase: 'open', rev: 1, turn: 1, anchor: 1, posted: 2, id: mode };
+    await page.evaluate(version => window.preview.showCard(version), version);
+    await page.locator('.dpt-wait-row').click();
+    await page.locator('.dpt-wait-card [data-family=task]').waitFor();
+  };
+  const capture = async name => {
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' overflow');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: join(out, [lang, theme, width, 'task', name].join('-') + '.png'), fullPage: true });
+  };
+  const submit = async () => {
+    await page.locator('.dpt-wait-card button[data-primary]').click();
+    await page.waitForFunction(() => window.preview.last?.action === 'answer');
+    return page.evaluate(() => window.preview.last.answers);
+  };
+  for (const mode of ['new', 'keep']) {
+    await open(mode, readConfirmInput({ title, items: task, draft: 1, mode }));
+    for (const [section, label] of [['step', steps], ['deliverable', outputs]]) {
+      const group = page.locator('.dpt-tb-group[data-section=' + section + ']');
+      assert.equal(await group.locator('.dpt-tb-group-label').textContent(), label);
+      assert.equal(await group.locator('.dpt-tb-preview').textContent(), zh ? '预览' : 'Preview');
+      assert.deepEqual(await group.locator('.dpt-tb-text').allTextContents(), task.filter(item => item.section === section).map(item => item.text));
+    }
+    assert.deepEqual(await page.locator('.dpt-tb-group ol .dpt-tb-id').allTextContents(), ['S1', 'S2']);
+    if (mode === 'new') await capture('confirm');
+    assert.deepEqual(await submit(), { decision: 'confirm' });
+  }
+  await open('adjust', readAdjustInput({ title, base: 1, reason: zh ? '补查分隔符，另附示例' : 'Check delimiters and attach a sample',
+    rows: [
+      { op: 'edit', id: 'S1', before: task[2].text, after: zh ? '检查列名、编码和分隔符' : 'Inspect headers, encoding and delimiters' },
+      { op: 'remove', id: 'D1', before: task[4].text },
+      { op: 'add', section: 'deliverable', after: zh ? '可复现问题的 CSV 示例' : 'A CSV sample that reproduces the error' },
+    ] }));
+  const picks = page.locator('.dpt-tk-pick');
+  assert.equal(await picks.count(), 3);
+  for (const [index, label] of [steps, outputs, outputs].entries()) assert((await picks.nth(index).innerText()).includes(label));
+  assert.equal(await page.locator('.dpt-tk-before').first().textContent(), task[2].text);
+  assert.match(await page.locator('.dpt-tk-after').first().textContent(), /分隔符|delimiters/);
+  await picks.nth(1).getByRole('checkbox').uncheck();
+  await capture('adjust');
+  assert.deepEqual(await submit(), { decision: 'apply', skip: ['r2'] });
+  await open('legacy', readConfirmInput({ title, items: [task[0], task[5]], draft: 1 }));
+  assert.equal(await page.locator('.dpt-tb-preview').count(), 0);
+  assert.deepEqual(await submit(), { decision: 'confirm' });
+  console.log('Verified task preview, step order, keep, partial adjustment and legacy card in Chrome', lang, width, theme);
+}
+
 async function exercise(lang, width, theme) {
   const page = await browser.newPage({ viewport: { width, height: 880 }, colorScheme: theme });
   page.setDefaultTimeout(6500);
@@ -30,7 +94,7 @@ async function exercise(lang, width, theme) {
     ';--dsw-alias-border-l1:' + border + ';--dsw-alias-border-l2:' + border + ';--dpt-brand:' + accent + '}',
     'body{margin:0;background:' + background + ';color:' + label + ';font:14px/1.55 system-ui,"Noto Sans CJK SC",sans-serif}',
     'main{box-sizing:border-box;margin:0 auto;background:' + surface + ';max-width:824px;padding:clamp(12px,3.5vw,32px)}',
-    'header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:22px}',
+    'main>header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:22px}',
     'header strong{font-size:18px}small{font-size:11px;color:' + tertiary + '}',
     'input,select,button{font:inherit}button:enabled{cursor:pointer}p,h3{margin:0}',
   ].join('\n');
@@ -47,7 +111,7 @@ async function exercise(lang, width, theme) {
     const path = new URL(route.request().url()).pathname;
     if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8',
       body: '<!doctype html><html lang="' + lang + '"><meta charset="utf-8"><style>' + css +
-        '</style><main><header><strong>' + header + '</strong><small>0.6.0 · ' + caption +
+        '</style><main><header><strong>' + header + '</strong><small>0.6.1 · ' + caption +
         '</small></header><div id="mount"></div></main></html>' });
     if (path === '/deep-ptc/skills/list') {
       skillLists++;
@@ -57,7 +121,7 @@ async function exercise(lang, width, theme) {
       const data = route.request().postDataJSON();
       Object.assign(skills.find(item => item.name === data.name), { hidden: data.hidden });
     }
-    return route.fulfill({ json: { ok: true, sounds: [], version: '0.6.0', node: '24.22.3',
+    return route.fulfill({ json: { ok: true, sounds: [], version: '0.6.1', node: '24.22.3',
       integration: { mode: 'unified', features: { questionCards: true, taskSystem: true },
         published: { questions: 'ask_user', tasks: 'task', checklist: true, skills: true, workflow: true } },
       upstream: { version: '3.7.0', target: '3.7.0', provider: 'bundled', registered: true },
@@ -93,11 +157,19 @@ async function exercise(lang, width, theme) {
     const ctx = {
       effect(fn) { const off = fn(); if (typeof off === 'function') cleanup.push(off); },
       get(key) { return this[key]; },
-      inject() {}, // already-served form must be discovered even without replayed events
+      inject(keys, fn) {
+        if (keys.join() === 'uiConversation,remote,remote.commands') fn(this);
+      },
+      uiConversation: { events: { register() {} } },
+      remote: { commands: { async execute(_, line) {
+        window.preview.last = JSON.parse(line.slice(line.indexOf(' ') + 1));
+        return { ok: true, value: { result: { kind: 'success' } } };
+      } } },
       locale: { register(ns, value) { locales.set(ns, value); return () => locales.delete(ns); },
         bind: ns => key => locales.get(ns)?.[lang]?.[key] ?? key,
         subscribe: () => () => {}, getSnapshot: () => locale },
       slots: { inject: (_, fn) => fn(), register(spec, component) {
+        if (spec.id === 'deep-ptc-waiting') slots.set(spec.id, { spec, component });
         slots.set(spec.name, component); return () => slots.delete(spec.name);
       } },
       configForms: { get: ns => ns === 'evolve-ptc-settings' ? form : undefined, whileServed: (_, fn) => fn() },
@@ -109,7 +181,13 @@ async function exercise(lang, width, theme) {
     }).apply(ctx);
     const root = window.ReactDOM.createRoot(document.querySelector('#mount'));
     root.render(window.React.createElement(slots.get('settings.section')));
-    window.preview = { write, form, dispose() {
+    window.preview = { write, form, showCard(version) {
+      const slot = slots.get('deep-ptc-waiting');
+      const state = { v: 2, seq: 1, turn: 1, versions: [version] };
+      this.last = null;
+      window.ReactDOM.flushSync(() => root.render(window.React.createElement(slot.component, { key: version.id, ...slot.spec.inject(version.id),
+        useProjection: key => key === 'deepPtcCards' ? state : undefined })));
+    }, dispose() {
       root.unmount();
       for (const off of cleanup.reverse()) off();
       return subscribers.size;
@@ -206,6 +284,8 @@ async function exercise(lang, width, theme) {
   await page.evaluate(() => window.preview.write({}, false));
   await tabs.nth(1).click();
   assert(await page.locator('.dpt-skill-row [role=switch]').isDisabled());
+  await page.evaluate(() => window.preview.write({ conversationCards: true, taskSystem: true }, true));
+  await exerciseTaskCards(page, lang, width, theme);
   assert.equal(await page.evaluate(() => window.preview.dispose()), 0);
   assert.deepEqual(errors, []);
   await page.close();

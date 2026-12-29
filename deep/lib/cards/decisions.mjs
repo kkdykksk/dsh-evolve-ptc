@@ -13,6 +13,7 @@
 //   buttons  [{ id, label, style, needs: [field ids] }]; the primary one submits;
 //   build    (button, values) → { command, payload }.
 
+import { decisionText, isPreview } from '../tasks/task-sections.mjs';
 import { waiting } from '../interaction/ledger-state.mjs';
 import { CARD_COMMAND } from './cards.mjs';
 import { QUESTION_KIND } from './card-questions.mjs';
@@ -29,13 +30,15 @@ const WORDS = {
     sleep: '确认深度睡眠', project: '核对特点卡片', submit: '确定', send: '提交',
     confirm: '确认任务卡', apply: '应用调整', keepOld: '不调整', start: '开始深度睡眠', writeInstead: '或直接写下要改的地方',
     approve: '批准', reject: '不采用', merge: '按最新内容重新合并', stale: '原卡片已更新，需要先合并再批准。', stop: '停止',
-    goal: '目标', constraint: '约束', acceptance: '验收', context: '背景', inferred: '推断' },
+    goal: '目标', constraint: '约束', acceptance: '验收', context: '背景', inferred: '推断',
+    step: '执行步骤', deliverable: '交付物', preview: '步骤和交付物为预览，可在任务范围内微调。', more: '内容已缩略，请在对话中查看完整任务卡。' },
   en: { question: 'Waiting for your answer', card: 'Waiting for your choice', task: 'Task card', taskAsk: 'Task questions', taskConfirm: 'Confirm the task card', taskAdjust: 'Adjust the task card',
     hostWarning: 'Warning! I cannot close or restart the current DSH host. Please revise the task so you can restart it manually.',
     sleep: 'Confirm deep sleep', project: 'Review a project card', submit: 'Confirm', send: 'Submit',
     confirm: 'Confirm the task card', apply: 'Apply the change', keepOld: 'Keep as is', start: 'Start deep sleep', writeInstead: 'or write what to change',
     approve: 'Approve', reject: 'Do not adopt', merge: 'Merge onto the latest version', stale: 'The card changed since; merge before approving.', stop: 'Stop',
-    goal: 'Goal', constraint: 'Constraint', acceptance: 'Acceptance', context: 'Context', inferred: 'inferred' },
+    goal: 'Goal', constraint: 'Constraint', acceptance: 'Acceptance', context: 'Context', inferred: 'inferred',
+    step: 'Execution steps', deliverable: 'Deliverables', preview: 'Steps and deliverables are previews and may vary within scope.', more: 'Open the full card in chat to review all items.' },
 };
 
 /** The language of text the host itself writes for the user. */
@@ -95,16 +98,19 @@ function confirmDecision(version, w) {
     dismiss: dismissOf(version),
   };
   const line = item => `${item.id} ${w[item.section] ?? item.section}${item.inferred ? `（${w.inferred}）` : ''}：${item.text}`;
-  return choiceDecision(version, { kind: 'task', kicker: `${w.task} · ${w.taskConfirm}`, text: (version.items ?? []).map(line).join('\n'),
+  return choiceDecision(version, { kind: 'task', kicker: `${w.task} · ${w.taskConfirm}`, text: decisionText(version.items ?? [], line, w),
     choices: [{ value: 'confirm', label: w.confirm, hint: w.writeInstead }],
     build: answer => customOf(answer) ? { decision: 'revise', note: customOf(answer) } : { decision: 'confirm' } });
 }
 
 function adjustDecision(version, w) {
-  const line = row => row.op === 'add' ? `+ ${row.after}` : row.op === 'remove' ? `− ${row.id} ${row.before}`
-    : row.op === 'drop' ? `− ${version.title}` : `~ ${row.id} ${row.before} → ${row.after}`;
+  const line = row => {
+    const label = isPreview(row.section) ? w[row.section] + ' ' : '';
+    return row.op === 'add' ? `+ ${label}${row.after}` : row.op === 'remove' ? `− ${row.id} ${label}${row.before}`
+      : row.op === 'drop' ? `− ${version.title}` : `~ ${row.id} ${label}${row.before} → ${row.after}`;
+  };
   return choiceDecision(version, { kind: 'task', kicker: `${w.task} · ${w.taskAdjust}`,
-    text: [version.reason ?? '', ...(version.rows ?? []).map(line)].filter(Boolean).join('\n'),
+    text: decisionText(version.rows ?? [], line, w, version.reason),
     choices: [{ value: 'apply', label: w.apply }, { value: 'reject', label: w.keepOld }],
     build: answer => customOf(answer) ? { decision: 'reject', note: customOf(answer) } : { decision: answer === 'reject' ? 'reject' : 'apply' } });
 }
