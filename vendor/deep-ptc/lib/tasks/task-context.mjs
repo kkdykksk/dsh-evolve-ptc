@@ -17,7 +17,7 @@ import { bindRuntime, registerProjection, sessionRecords, startLayer } from '../
 import { isDeepPtcSession } from '../core/session-preset.mjs';
 import { isSubagentSession } from '../interaction/subagent-interaction.mjs';
 import { isMutating } from '../interaction/mutating.mjs';
-import { awaitingUser } from '../interaction/ledger.mjs';
+import { awaitingUser, waitingCards } from '../interaction/ledger.mjs';
 import { isBusy } from '../interaction/busy.mjs';
 import { isUserChat } from '../interaction/sources.mjs';
 import { registerPart } from '../context/context-parts.mjs';
@@ -55,7 +55,10 @@ export function apply(ctx, options = {}) {
       const section = child.systemPrompt.section({ name: SECTION_NAME, order: SECTION_ORDER, interpolate: false,
         text: ({ agent }) => isSide(agent?.session) && covered(agent.session) ? SIDE_READ_ONLY : covered(agent?.session) ? TASK_GUIDANCE : '' });
       const state = registerPart(child, { name: 'deep-ptc:task-state', title: 'Task card', order: STATE_ORDER, required: true, interpolate: false,
-        text: ({ agent }) => covered(agent?.session) ? safeText(ctx, () => stateText(read(agent.session))) : '' });
+        text: ({ agent }) => covered(agent?.session) ? safeText(ctx, () => {
+          const task = read(agent.session);
+          return stateText(task, task.hold ? waitingCards(agent.session) : []);
+        }) : '' });
       const reminder = registerPart(child, { name: 'deep-ptc:task-reminder', title: 'Task card reminder', order: REMINDER_ORDER,
         text: ({ agent }) => main(agent?.session) ? safeText(ctx, () => reminderText(agent.session)) : '' });
       return () => { section?.(); state?.(); reminder?.(); };

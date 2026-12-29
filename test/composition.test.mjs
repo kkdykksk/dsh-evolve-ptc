@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { composeUnified } from '../lib/compose-unified.mjs';
+import { buildContract } from '../lib/persona.mjs';
 import { DEFAULTS } from '../lib/config.mjs';
 import { taskSectionText } from '../lib/task-tool.mjs';
 import { transformGuard } from '../scripts/unified-guard.mjs';
@@ -146,4 +147,25 @@ test('native confirmation policy also covers Evolve workspace changes and unatte
   assert(!isMutating('evolve_sleep', { action: 'pause' }));
   assert(!isMutating('evolve', { action: 'status' }));
   assert(isMutating('bash', {}));
+});
+
+test('the integrated workflow respects exact session grants and persistent holds', () => {
+  const text = get(composeUnified(preset(), config), 'persona').config.prefix;
+  assert.match(text, /work\.list.*当前会话.*provider.*model.*并发上限/);
+  assert.match(text, /授权撤销时停止委派/);
+  assert.doesNotMatch(text, /子代理数量同样不限量/);
+  assert.match(text, /持续暂停.*重新确认.*用户在面板或终端单独恢复/);
+});
+test('a host without a persona keeps one question and task flow in the runtime fallback', () => {
+  for (const cards of [true, false]) {
+    const base = preset(cards);
+    base.plugins = base.plugins.filter(row => row.id !== 'persona');
+    const { config: runtime } = get(composeUnified(base, config), 'evolve-runtime');
+    assert.equal(runtime.contractFallback, true);
+    assert.deepEqual(runtime.workflow, { unified: true, questions: cards, tasks: cards, askDisabled: false });
+    const contract = buildContract(runtime, runtime.workflow);
+    assert.equal(contract.includes('ask_user 提交'), cards);
+    assert.equal(contract.includes('evolve_task action=create'), !cards);
+    assert.equal(contract.includes('持续暂停'), cards);
+  }
 });

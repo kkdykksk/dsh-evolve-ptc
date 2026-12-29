@@ -29,6 +29,7 @@ import { ASK_GROUPS, ITEM_SECTIONS, TASK_ADJUST, TASK_ASK, TASK_CONFIRM, readAdj
 import { TASK_TOOL, countersOf, currentVersion, liveItems, records, taskStatus, titleOf } from './task-state.mjs';
 import { revisionText } from './task-revision.mjs';
 import { draftBase, fileDraft } from './task-draft.mjs';
+import { holdStatus } from './hold-status.mjs';
 import { checklist, unfiledText } from './task-text.mjs';
 import { recordCompleted } from './task-archive.mjs';
 
@@ -210,12 +211,14 @@ async function pause(api, session, state, args) {
   }
   const after = api.read(session);
   if (!after.hold) throw new Error('The pause could not be recorded; tell the user to pause from the panel.');
-  return { paused: true, rev: after.rev, next: 'Execution is on hold. Acknowledge in one line and end your turn. Only the user resumes it (Resume in the panel); you cannot.' };
+  const hold = holdStatus(after, waitingCards(session));
+  return { ...hold, rev: after.rev, next: 'Execution is on hold. Acknowledge in one line and end your turn. ' + hold.next };
 }
 
 function read(state, session) {
   const version = currentVersion(state);
   return { status: taskStatus(state), ...version ? { version: version.v, items: liveItems(state) } : {},
+    ...state.hold ? holdStatus(state, waitingCards(session)) : {},
     ...state.draft ? { draft: { rev: state.draft.rev, items: state.draft.items,
       ...state.draft.requiresHostShutdown ? { requiresHostShutdown: true } : {} } } : {}, unfiled: unfiledText(state),
     messages: state.messages.map(message => ({ ref: message.ref, turn: message.turn, ...message.card ? { card: true } : {}, ...message.condensed ? { condensed: true } : {} })),

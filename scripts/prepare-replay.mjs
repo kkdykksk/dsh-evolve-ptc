@@ -9,9 +9,9 @@ for (const file of readdirSync('test').filter(file => file.endsWith('.test.mjs')
   let source = readFileSync('test/' + file, 'utf8')
     .replaceAll('settings.section#deep-ptc', 'settings.section#evolve-ptc')
     .replaceAll('settings.section.icon#deep-ptc', 'settings.section.icon#evolve-ptc')
-    .replaceAll('deep-ptc-settings-tab-', 'evolve-ptc-settings-tab-')
+    .replaceAll('deep-ptc-settings', 'evolve-ptc-settings')
     .replaceAll('Deep PTC session', 'Evolve PTC session')
-    .replace(/dsh-deep-ptc-mode\/(terminal|executor|guard|jobs-tool|project-tool)\b/g, 'dsh-evolve-ptc/deep/$1');
+    .replace(/dsh-deep-ptc-mode\/(terminal|executor|guard|jobs-tool|project-tool|question-tool|task-tool|skill-manager|environment|tool-overrides|ask-user|tool-compatibility|creative-tool|lab|bundled-skills)\b/g, 'dsh-evolve-ptc/deep/$1');
   if (file === 'panel-ui.test.mjs') {
     // The upstream sidebar kind and stored guide IDs stay stable.
     source = source.replace(/(preset = |useProjection: \(\) => |renderBridge\()'deep-ptc'/g, "$1'evolve-ptc'")
@@ -25,12 +25,24 @@ for (const file of readdirSync('test').filter(file => file.endsWith('.test.mjs')
       .replace("view.root.findAllByType('form').length, 2, 'the environment form and the Deep Group CLI paths form'",
         "view.root.findAllByType('form').length, 3, 'environment, group paths and developer settings'");
   } else source = source.replaceAll("'deep-ptc'", "'evolve-ptc'");
+  if (file === 'settings-ui.test.mjs') {
+    // Five panels share the new page. Keep the WSL test specific to the
+    // environment form. A stale draft cannot issue a write in Evolve.
+    source = source.replaceAll('Deep PTC', 'Evolve PTC').replaceAll('深度 PTC', '进化 PTC')
+      .replaceAll("view.root.findByType('select')", "view.root.findByProps({ id: 'deep-ptc-environment' })")
+      .replaceAll("view.root.findByType('form')", "view.root.findByProps({ 'data-evolve-key': 'environment' }).findByType('form')")
+      .replace("assert.equal(fixture.writes[0].revision, 4);\n  await act(async () => { view.unmount(); });",
+        "assert.equal(fixture.writes.length, 0);\n  assert.equal(view.root.findByProps({ id: 'deep-ptc-environment' }).props.disabled, true);\n  await act(async () => { view.unmount(); });")
+      .replace("'卡片功能管理', 'Deep Group']", "'卡片功能管理', 'Deep Group', '开发与纠错']")
+      .replace(/(tabs\(\)\.map\(tab => tab\.props\['aria-selected'\]\), \[[a-z, ]+)\]/g, '$1, false]')
+      .replace(/(panels\(\)\.map\(panel => panel\.props\.hidden\), \[[a-z, ]+)\]/g, '$1, true]');
+  }
   // DSH supplies these browser globals to the added diagnostics panel.
   source = source.replaceAll("new URL('../lib/client.js', import.meta.url), 'utf8'), {",
     "new URL('../lib/client.js', import.meta.url), 'utf8'), { AbortController, setTimeout, clearTimeout,");
   writeFileSync('test/' + file, source);
 }
 // Two test modules import original unbundled UI functions directly.
-for (const path of ['src/client/group-header.js', 'src/client/group-ui.js', 'src/client/cast-panel.js']) {
+for (const path of ['src/client/model-console.js', 'src/client/group-header.js', 'src/client/group-ui.js', 'src/client/cast-panel.js']) {
   writeFileSync(path, readFileSync(path, 'utf8').replace(/([!=]==\s*)'deep-ptc'/g, "$1'evolve-ptc'"));
 }

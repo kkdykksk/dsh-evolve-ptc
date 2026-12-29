@@ -45,7 +45,7 @@ async function confirmAnswer({ session, version: card, answer }) {
   await tasks.append(session, records.confirm(withSources(card.items, state), card.mode, { card: card.id }));
   const after = tasks.read(session);
   if (taskStatus(after) !== 'confirmed') throw new Error('The task card could not be confirmed. / 任务卡未能确认。');
-  return { ...confirmedView(card, after.versions.at(-1)), event: 'confirmed', details: { taskVersion: after.versions.at(-1).v } };
+  return { ...confirmedView(card, after.versions.at(-1), after.hold), event: 'confirmed', details: { taskVersion: after.versions.at(-1).v } };
 }
 
 /** The items after applying the rows the user kept. */
@@ -85,7 +85,7 @@ function skippedMessages(messages, items, rows) {
 }
 
 async function adjustAnswer({ session, version: card, answer }) {
-  if (answer.decision !== 'apply') return { ...rejectedView(card, answer), event: 'retained' };
+  if (answer.decision !== 'apply') return { ...rejectedView(card, answer, api().read(session).hold), event: 'retained' };
   const tasks = api();
   const state = tasks.read(session);
   const current = currentVersion(state);
@@ -110,7 +110,7 @@ async function adjustAnswer({ session, version: card, answer }) {
   const after = tasks.read(session);
   if (currentVersion(after)?.v !== current.v + 1) throw new Error('The task adjustment could not be applied. / 任务调整未能生效。');
   if (marks !== undefined) await tasks.append(session, records.marks(marks));
-  return { ...adjustedView(card, after.versions.at(-1), card.rows.filter(row => skip.has(row.key))),
+  return { ...adjustedView(card, after.versions.at(-1), card.rows.filter(row => skip.has(row.key)), after.hold),
     event: 'adjusted', details: { taskVersion: current.v + 1, previousVersion: current.v } };
 }
 

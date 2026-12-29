@@ -63,10 +63,10 @@ const patch = yaml.load(read(join(vendor, 'tui/cordis.patch.yml')));
 Object.assign(patch[0].insert[0], { id: 'evolve-ptc-settings', name: target.name });
 Object.assign(patch[0].insert[1], { id: 'evolve-ptc-tui', name: target.name + '/tui' });
 writeFileSync(join(tui, 'cordis.patch.yml'), yaml.dump(patch));
-for (const file of ['index.js', 'runtime.js']) {
+for (const file of readdirSync(join(terminal, 'lib')).filter(path => path.endsWith('.js'))) {
   const path = join(terminal, 'lib', file);
   writeFileSync(path, read(path).replaceAll('dsh-deep-ptc-mode/presence', 'dsh-evolve-ptc/deep/presence')
-    .replaceAll("'deep-ptc-tui'", "'evolve-ptc-tui'"));
+    .replaceAll("'deep-ptc-tui'", "'evolve-ptc-tui'").replaceAll('Deep PTC', 'Evolve PTC'));
 }
 target.version += '-tui';
 delete target.dsh.client;

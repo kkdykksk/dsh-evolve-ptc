@@ -174,6 +174,15 @@ async function exercise(lang, width, theme) {
     await alert.getByRole('button').click();
     assert.equal(await page.inputValue(field), current);
   }
+  const ratings = area('groupRatings');
+  const score = ratings.locator('fieldset select').first();
+  await score.selectOption('5');
+  await page.evaluate(() => window.preview.write({ groupRatings: [{ member: 'dsh', score: 3, skills: [] }] }));
+  await ratings.getByRole('alert').waitFor();
+  assert.equal(await score.inputValue(), '5');
+  assert(await score.isDisabled());
+  await ratings.getByRole('button', { name: lang === 'zh' ? '放弃草稿并重新载入' : 'Discard draft and reload' }).click();
+  assert.equal(await score.inputValue(), '3');
   await page.evaluate(() => window.preview.write({}, false));
   await tabs.nth(1).click();
   assert(await page.locator('.dpt-skill-row [role=switch]').isDisabled());

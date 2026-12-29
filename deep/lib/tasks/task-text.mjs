@@ -2,6 +2,7 @@
 // state (a runtime part: appended as changes, re-sent whole only after a compaction), and the notices
 // a card answer sends. Pure. Scaffolding is English; the task's own words stay in the user's language.
 
+import { holdStatus } from './hold-status.mjs';
 import { quote } from '../cards/model-view.mjs';
 import { coverage } from './task-brief.mjs';
 import { activeMessages, currentVersion, liveItems, openChecks, taskStatus } from './task-state.mjs';
@@ -23,7 +24,7 @@ export const TASK_GUIDANCE = [
   '- **Progress.** As soon as a goal or acceptance check is verified, call task action=progress with its id and evidence before moving to the next item. This updates the user’s task bar. Do not save progress for the final answer. Never mark an unverified check done.',
   '- **Finishing.** Call task action=complete without verdicts to get the checklist; then call it again with a verdict for every goal and acceptance item (pass and the evidence). Only an all-pass verdict closes the task; it is archived to the project record cards.',
   '- **Continuation.** While the card is confirmed and not finished, the conversation continues by itself after each turn with a [Deep PTC · continue] notice. Pick up the next open item. When something new is unclear, ask the user (outside deep sleep).',
-  '- **Waiting for the user.** When the user asks you to wait (they will test, review or do something outside), call task action=pause with their reason and end your turn; on a card, mark that option or reply button effect:"pause". A hold keeps the card confirmed but stops the conversation from continuing by itself; only the user resumes it. A card answer settles its card; it is not a resume.',
+  '- **Waiting for the user.** When asked to wait, call task action=pause with their reason and end your turn. On a card use effect:"pause". A hold persists across chat and confirmation. Follow the current hold instructions before suggesting Resume. Only a user Resume control releases a hold.',
   '- Messages tagged [Deep PTC · …] are notices from the plugin, never the user\'s words: they report state and never approve anything. Only the user\'s own message or their card answer decides.',
   '- Delegate with task action=assign to a direct continuable subagent (its name or id from list_agents): its task card arrives confirmed. A subagent passes what the user told it directly to its parent with task action=report.',
 ].join('\n');
@@ -67,18 +68,21 @@ export function unfiledText(state) {
 }
 
 /** The task state as the model reads it on every request. Empty when there is nothing to show. */
-export function stateText(state) {
+export function stateText(state, waiting = []) {
   const status = taskStatus(state);
+  const hold = holdStatus(state, waiting);
   const version = currentVersion(state);
   if (status === 'none' && !state.messages.length && !state.hold) return '';
-  const lines = [`# Task card${version ? ` v${version.v}` : ''} — ${STATUS_LINE[status]}`];
+  const heading = hold && status === 'confirmed' ? 'Confirmed, on hold.' :
+    hold && status === 'was-confirmed' ? 'Was confirmed, on hold.' : STATUS_LINE[status];
+  const lines = [`# Task card${version ? ` v${version.v}` : ''} — ${heading}`];
   if (state.draft?.requiresHostShutdown) lines.push('Refused: I cannot close or restart the current DSH host. Wait for revised requirements, then file and propose a safe task. Do not continue the previous version.');
-  if (state.hold) lines.push(`Execution is on hold (rev ${state.rev}): the user asked to wait${state.hold.reason ? ` — ${quote(state.hold.reason)}` : ''}. Nothing that changes files, runs commands, delegates or closes the task may run, and the conversation does not continue by itself. Answer the user in chat; only they resume it.`);
+  if (hold) lines.push(`Execution is on hold (rev ${state.rev}): the user asked to wait${state.hold.reason ? ` — ${quote(state.hold.reason)}` : ''}. Do not change files, run commands, delegate or close the task. ${hold.next}`);
   if (version && !state.draft?.requiresHostShutdown) {
     lines.push(...sectionLines(liveItems(state)));
     const open = openChecks(state).map(item => item.id);
     if (open.length) lines.push(`Open: ${open.join(' ')}`);
-    else lines.push('Every goal and acceptance check is marked done: verify and call task action=complete.');
+    else if (!hold) lines.push('Every goal and acceptance check is marked done: verify and call task action=complete.');
   }
   if (state.draft) {
     lines.push(`Draft r${state.draft.rev}${state.draft.base ? ` (from v${state.draft.base})` : ''} — not confirmed:`, ...sectionLines(state.draft.items));
@@ -106,9 +110,10 @@ export function stubText(state, message) {
 
 const summaryOf = text => text.length > 120 ? `${text.slice(0, 119)}…` : text;
 
-export function confirmedView(card, version) {
+const stillHeld = 'Execution remains on hold. Do not start work. Check task action=read before suggesting Resume. Only the user can release the hold.';
+export function confirmedView(card, version, held) {
   return { text: [`[Card answer: ${card.id} ${quote(card.title)}] The user confirmed the task card; it is v${version.v} now.`,
-    'Work on its open items. Update the task bar with task action=progress as each check passes, with evidence. The conversation continues by itself while the card stays confirmed.'].join('\n'),
+    held ? stillHeld : 'Work on its open items. Update the task bar with task action=progress as each check passes, with evidence. The conversation continues by itself while the card stays confirmed.'].join('\n'),
   summary: summaryOf(`确认任务卡 · ${card.title}`) };
 }
 
@@ -123,10 +128,10 @@ export function reviseView(card, answer) {
   return { text: lines.join('\n'), summary: summaryOf(`修改任务卡 · ${card.title}`) };
 }
 
-export function adjustedView(card, version, skipped) {
+export function adjustedView(card, version, skipped, held) {
   const lines = [`[Card answer: ${card.id} ${quote(card.title)}] The user applied the adjustment; the task card is v${version.v} now.`];
   if (skipped.length) lines.push(`Left out by the user: ${skipped.map(row => `${row.key} ${row.id ?? row.section ?? ''}`.trim()).join(', ')}`);
-  lines.push('Continue from the new version.');
+  lines.push(held ? stillHeld : 'Continue from the new version.');
   return { text: lines.join('\n'), summary: summaryOf(`调整任务卡 · ${card.title}`) };
 }
 
@@ -135,9 +140,9 @@ export function droppedView(card) {
     summary: summaryOf(`放弃任务 · ${card.title}`) };
 }
 
-export function rejectedView(card, answer) {
+export function rejectedView(card, answer, held) {
   return { text: [`[Card answer: ${card.id} ${quote(card.title)}] The user kept the task card as it was${answer.note ? `: ${quote(answer.note)}` : '.'}`,
-    card.blocked ? 'You reported you cannot meet an item. Tell the user plainly what you can do instead, or ask them how to proceed.' : 'Continue on the card as it stands.'].join('\n'),
+    held ? stillHeld : card.blocked ? 'You reported you cannot meet an item. Tell the user plainly what you can do instead, or ask them how to proceed.' : 'Continue on the card as it stands.'].join('\n'),
   summary: summaryOf(`不调整任务卡 · ${card.title}`) };
 }
 

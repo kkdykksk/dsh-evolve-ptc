@@ -104,7 +104,7 @@ function candidateList(id, { platform, env, home, pathDirs, msixCodex, npmRoot }
   if (pathDirs.length) for (const name of names) candidates.push({ name, dirs: pathDirs, source: 'path-registry' });
 
   if (id === 'codex') {
-    if (win && msixCodex) candidates.push({ path: msixCodex, transport: 'binary', source: 'msix-desktop' });
+    if (win && msixCodex !== '') candidates.push({ path: msixCodex, transport: 'binary', source: 'msix-desktop' });
     candidates.push(...dshCodexCandidates({ env, home, platform }));
     if (npmBin) candidates.push({ path: npmBin, transport: win ? 'binary' : 'binary', source: 'npm-global' });
     if (win) {
@@ -183,7 +183,6 @@ export function detectCli(id, {
   let npm = npmRoot;
   try {
     if (dirs === undefined) dirs = platform === 'win32' ? probes.windowsPathDirs({ env }) : platform === 'darwin' ? probes.macPathDirs({ env, home }) : [];
-    if (msix === undefined) msix = platform === 'win32' && id === 'codex' ? probes.msixCodexPath() : '';
     if (npm === undefined) npm = probes.npmGlobalRoot({ env, platform });
   } catch { dirs = dirs ?? []; msix = msix ?? ''; npm = npm ?? ''; }
   dirs = Array.isArray(dirs) ? dirs : [];
@@ -197,6 +196,10 @@ export function detectCli(id, {
   let appFallback;
   const pathDirsFromEnv = String(env.PATH ?? env.Path ?? '').split(platform === 'win32' ? ';' : ':');
   function* paths(entry) {
+    if (entry.source === 'msix-desktop' && entry.path === undefined) {
+      try { yield probes.msixCodexPath(); } catch { /* continue with npm candidates */ }
+      return;
+    }
     if (!entry.name) { yield entry.path; return; }
     if (!entry.dirs && where) { yield* where(entry.name, platform) ?? []; return; }
     for (const raw of entry.dirs ?? pathDirsFromEnv) {
@@ -230,14 +233,12 @@ export function detectCli(id, {
 export function detectClis(options = {}) {
   const { platform = process.platform, env = process.env, home = homedir(), probes = defaultProbes } = options;
   let pathDirs = [];
-  let msixCodex = '';
   let npmRoot = '';
   try {
     pathDirs = platform === 'win32' ? probes.windowsPathDirs({ env }) : platform === 'darwin' ? probes.macPathDirs({ env, home }) : [];
-    msixCodex = platform === 'win32' ? probes.msixCodexPath() : '';
     npmRoot = probes.npmGlobalRoot({ env, platform });
   } catch { /* best-effort: fall back to PATH + default dirs */ }
-  const shared = { ...options, pathDirs, msixCodex, npmRoot };
+  const shared = { ...options, pathDirs, npmRoot };
   return CLI_IDS.map(id => {
     try { return detectCli(id, shared); } catch { return { ...CLI_META[id], available: false, appOnly: false, path: '', transport: '', source: '', note: '' }; }
   });

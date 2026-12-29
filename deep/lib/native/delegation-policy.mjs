@@ -23,26 +23,36 @@ export function delegationPolicy(ctx, api, journal) {
   const choices = session => {
     const parent = current(session);
     const preference = settings();
-    const configured = preference?.allowedRoutes?.();
-    const fallback = preference?.defaultRoute?.() ?? parent;
-    // Explicit requests always need the global allowlist. With it off, DSH's implicit
-    // default remains available only to the existing unmodified host delegation flow.
-    return { parent, fallback, configured };
+    // This setting belongs to the host's own delegation tool. It can throw for
+    // incomplete settings. Never turn that into a grant or hide the catalog.
+    try {
+      return { parent, fallback: preference?.defaultRoute?.() ?? parent, configured: preference?.allowedRoutes?.() };
+    } catch {
+      return { parent, fallback: parent, configured: [] };
+    }
   };
+  function available(session, route) {
+    return api.enabled() && api.covers(session) && isRoute(route) &&
+      (!channelOf(route.provider) || !!api.manager.workspaceInfoOf(session)?.localAvailable);
+  }
   function allowed(session, route, policy = read(session)) {
-    if (!api.enabled() || !api.covers(session) || !isRoute(route) || policy.mode === 'off') return false;
-    const { configured } = choices(session);
-    if (!configured?.some(r => sameRoute(r, route))) return false;
-    if (channelOf(route.provider) && !api.manager.workspaceInfoOf(session)?.localAvailable) return false;
-    return policy.mode === 'selected' ? policy.routes.some(r => sameRoute(r, route)) : !channelOf(route.provider);
+    if (!available(session, route) || policy.mode === 'off') return false;
+    if (policy.mode === 'selected') {
+      if (!policy.routes.some(r => sameRoute(r, route))) return false;
+      // Old selections were explicitly limited to the host list. Do not
+      // reactivate a previously revoked route merely by upgrading the plugin.
+      if (policy.scope === 'session') return true;
+    } else if (channelOf(route.provider)) return false;
+    return choices(session).configured?.some(r => sameRoute(r, route)) === true;
   }
   function routes(session) {
-    const { configured } = choices(session);
-    return (configured ?? []).filter(r => allowed(session, r)).map(({ provider, model }) => ({ provider, model }));
+    const policy = read(session);
+    const candidates = policy.mode === 'selected' ? policy.routes : choices(session).configured ?? [];
+    return candidates.filter(r => allowed(session, r, policy)).map(({ provider, model }) => ({ provider, model }));
   }
   function permitted(session, route, permission) {
     if (!allowed(session, route))
-      reject('未授权该子代理模型。请检查官方子代理设置与本会话的 Deep Group。 / Model not allowed.');
+      reject('本会话未授权该模型。请从 work.list 中选择已获许可的模型。 / Model not allowed. Choose from work.list.');
     if (permission === 'execute' && read(session).permission !== 'execute')
       reject('当前仅允许咨询。 / Consultation only.');
     if (permission === 'consult' && channelOf(route.provider) === 'antigravity') {
@@ -61,13 +71,13 @@ export function delegationPolicy(ctx, api, journal) {
         const cli = channelOf(p.id);
         try {
           const models = !local && cli ? [] : await llm.listModels(p.id);
-          const entries = models.map(row => {
+          const entries = models.filter(row => typeof row?.id === 'string' && row.id.trim()).map(row => {
             const route = { provider: p.id, model: row.id };
             return {
               ...route,
-              name: row.name,
-              enabled: configured?.some(r => sameRoute(r, route)) === true,
-              checked: allowed(session, route, state),
+              name: row.name || row.id,
+              enabled: available(session, route),
+              checked: state.mode === 'selected' && allowed(session, route, state),
               consult: cli !== 'antigravity',
             };
           });
@@ -113,23 +123,31 @@ export function delegationPolicy(ctx, api, journal) {
     )
       reject('Invalid delegation settings.');
     const selected = new Map();
-    if (mode === 'selected')
+    const originalBinding = binding(session);
+    if (mode === 'selected') {
+      const llm = ctx.get('llm');
+      const providers = new Set(llm.listProviders().map(p => p.id));
+      const catalogs = new Map();
       for (const r of request.routes) {
-        if (!isRoute(r) || !choices(session).configured?.some(item => sameRoute(item, r)))
-          reject('官方设置尚未授权此模型。 / Check DSH model permissions.');
-        if (channelOf(r.provider) && !api.manager.workspaceInfoOf(session)?.localAvailable)
-          reject('Local CLI unavailable.');
+        if (!available(session, r) || !providers.has(r.provider)) reject('当前渠道不可用。 / DSH provider unavailable.');
         if (permission === 'consult' && channelOf(r.provider) === 'antigravity')
           reject('该渠道不支持严格只读。 / Read-only unavailable.');
+        if (!catalogs.has(r.provider)) catalogs.set(r.provider, await llm.listModels(r.provider));
+        if (!catalogs.get(r.provider).some(m => m.id === r.model))
+          reject('模型不可用，请刷新后重新选择。 / DSH model unavailable.');
         selected.set(routeKey(r), { provider: r.provider, model: r.model });
       }
+      if (originalBinding !== binding(session) || read(session).rev !== previous.rev)
+        reject('工作区或授权已更新，请刷新。 / Stale model permissions.');
+    }
     const policy = {
       rev: previous.rev + 1,
       mode: mode === 'selected' && !selected.size ? 'off' : mode,
       permission,
       concurrency,
+      ...(selected.size ? { scope: 'session' } : {}),
       routes: [...selected.values()],
-      binding: binding(session),
+      binding: originalBinding,
     };
     await journal.record(session, { op: 'policy', policy });
     if (JSON.stringify(read(session)) !== JSON.stringify(policy)) reject('Stale model permissions.');

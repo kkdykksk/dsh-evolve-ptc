@@ -1,5 +1,4 @@
-// Applied only to the staged desktop server. The pinned sources and the
-// separately distributed upstream TUI keep their native identity.
+// Generate the shared server for both distributions, leaving the vendor snapshot untouched.
 export function adaptServer(path, text) {
   const file = path.replaceAll('\\', '/');
   if (!/^lib\/.+\.(mjs|json)$/.test(file)) return text;
@@ -32,6 +31,9 @@ export function adaptServer(path, text) {
   };
 
   switch (file) {
+    case 'lib/core/rc-version.mjs':
+      replace('Deep PTC 2.9 requires a DSH RC', 'Evolve PTC requires a DSH RC');
+      break;
     case 'lib/index.mjs':
       replace("'deep-ptc-settings'", "'evolve-ptc-settings'");
       break;

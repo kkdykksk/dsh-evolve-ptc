@@ -942,7 +942,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       mcPending: "{count} 项待处理",
       mcCount: "已选 {count} 个",
       mcOff: "关闭委派",
-      mcInherit: "沿用官方",
+      mcChoose: "选择模型",
+      mcInherit: "恢复 DSH 默认",
       mcDepends: "等待验收",
       mcChecks: "验收条件与证据",
       mcReview: "填写核对依据或返工要求",
@@ -955,15 +956,15 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       mcCancel: "取消工作项",
       mcMain: "当前主模型",
       mcSwitchHint: "在对话输入框切换主模型。",
-      mcAllowed: "允许委派的模型",
+      mcAllowed: "本会话允许的子代理模型",
       mcConsult: "只读咨询",
       mcExecute: "按确认任务执行",
-      mcDefaultHint: "沿用 DSH 的原生子代理设置。勾选模型后仅允许已选项，外部 CLI 需显式勾选。",
-      mcOnly: "仅允许已选模型。勾选不会启动任务，清空后停止委派。",
+      mcDefaultHint: "当前使用 DSH 默认设置。直接勾选下方模型即可授权本会话，不影响其他会话。",
+      mcOnly: "仅允许已选模型，主代理会按任务挑选。清空后停止委派。",
       mcDisabled: "委派已关闭。勾选模型重新允许。",
-      mcGlobal: "在 DSH 的「子智能体」设置开启「允许 Agent 为子智能体选择模型」，选好模型并保存，然后回来刷新。",
-      mcGlobalShort: "官方未允许",
-      mcNoConsult: "无严格只读",
+      mcGlobal: "未找到可用模型，请检查 DSH 渠道和本机 CLI，点击刷新重试。",
+      mcGlobalShort: "渠道不可用",
+      mcNoConsult: "不支持只读，需选「按确认任务执行」",
       mcLimit: "最大并发",
       mcSearch: "搜索模型或提供方",
       mcFinish: "取消勾选时让本次运行结束",
@@ -1138,7 +1139,8 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       mcPending: "{count} pending",
       mcCount: "{count} selected",
       mcOff: "Disable delegation",
-      mcInherit: "Use DSH defaults",
+      mcChoose: "Choose models",
+      mcInherit: "Restore DSH defaults",
       mcDepends: "Waiting for",
       mcChecks: "Checks & evidence",
       mcReview: "Review evidence or changes requested",
@@ -1154,12 +1156,12 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       mcAllowed: "Allowed child models",
       mcConsult: "Read-only",
       mcExecute: "Execute confirmed work",
-      mcDefaultHint: "DSH defaults apply. Check a model to restrict this session to the selected routes. CLI routes require explicit selection.",
-      mcOnly: "Only checked models may run. Checking does not start work. Clearing all stops delegation.",
+      mcDefaultHint: "DSH defaults apply. Check models to authorize them for this conversation only.",
+      mcOnly: "Only checked models may run. The agent chooses from them for each task. Clearing all stops delegation.",
       mcDisabled: "Delegation disabled. Check a model to allow it.",
-      mcGlobal: "Enable model selection and choose allowed routes in DSH Settings → Subagents.",
-      mcGlobalShort: "Not allowed in DSH",
-      mcNoConsult: "No strict read-only",
+      mcGlobal: "No models available. Check DSH providers and local CLIs, then refresh.",
+      mcGlobalShort: "Unavailable",
+      mcNoConsult: "No strict read-only. Requires Execute confirmed work.",
       mcLimit: "Concurrent agents",
       mcSearch: "Find model or provider",
       mcFinish: "Finish current run when unchecked",
@@ -1955,7 +1957,7 @@ ${DARK} .dpt-cc{--cc-surface:var(--dsw-static-neutral-850,#1b1f27);--cc-raised:c
 .dpt-mc-options [aria-pressed=true]{border-color:var(--dpt-accent,#5281da);background:rgba(82,129,218,.1)}
 .dpt-mc input[type=search],.dpt-mc textarea,.dpt-mc select{box-sizing:border-box;padding:6px 8px;border-radius:7px;background:transparent;color:inherit;font:inherit;min-width:0;border:1px solid var(--dsw-alias-border-secondary,rgba(110,120,140,.3))}
 .dpt-mc textarea{width:100%;resize:vertical;margin:6px 0}.dpt-mc-models{max-height:290px;overflow:auto}
-.dpt-mc-models label{justify-content:flex-start;cursor:pointer;padding:4px 2px}.dpt-mc-models label span{flex:1}.dpt-mc input{accent-color:var(--dpt-accent,#5281da)}
+.dpt-mc-models label{justify-content:flex-start;cursor:pointer;padding:4px 2px}.dpt-mc-models label>span{flex:1;min-width:0;overflow-wrap:anywhere}.dpt-mc input{accent-color:var(--dpt-accent,#5281da)}
 .dpt-mc .dpt-mc-label{font-weight:600;margin:6px 0 3px;color:var(--dsw-alias-label-secondary,inherit)}
 .dpt-mc-work{border-top:1px solid var(--dsw-alias-border-secondary,rgba(110,120,140,.25));padding:8px 0;display:grid;gap:5px}
 .dpt-mc-state{font-size:12px;flex-shrink:0;color:var(--dpt-accent,#5281da)}.dpt-mc summary{cursor:pointer}.dpt-mc :disabled{opacity:.6;cursor:default}
@@ -8624,7 +8626,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
               ? tf(t, 'mcPending', { count })
               : model?.policy?.mode === 'selected'
                 ? tf(t, 'mcCount', { count: model.policy.routes.length })
-                : t(model?.policy?.mode === 'off' ? 'mcOff' : 'mcInherit')
+                : t(model?.policy?.mode === 'off' ? 'mcOff' : 'mcChoose')
           )
         ),
         open ? h(ConsoleBody, { ...props, key: sessionId }) : null
@@ -8792,9 +8794,12 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
           error ? button('projectRefresh', refresh) : null
         );
       const p = data.policy;
-      const change = fields => void save({ op: 'model-policy', ...p, ...fields, finishCurrent: finish });
       const all = data.groups.flatMap(g => g.entries);
-      const picked = all.filter(m => m.enabled && m.checked);
+      const picked = p.mode === 'selected' ? all.filter(m => m.enabled && m.checked) : [];
+      const change = fields => void save({
+        op: 'model-policy', ...p, routes: picked.map(({ provider, model }) => ({ provider, model })),
+        ...fields, finishCurrent: finish,
+      });
       const pick = m => {
         const routes = m.checked ? picked.filter(item => !same(item, m)) : [...picked, m];
         change({ mode: 'selected', routes: routes.map(({ provider, model }) => ({ provider, model })) });
@@ -8853,7 +8858,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         h(
           'div',
           { className: 'dpt-mc-options' },
-          button('mcInherit', () => change({ mode: 'inherit', routes: [] }), p.mode === 'inherit'),
+          p.mode !== 'inherit' ? button('mcInherit', () => change({ mode: 'inherit', routes: [] })) : null,
           button('mcOff', () => change({ mode: 'off', routes: [] }), p.mode === 'off')
         ),
         chips('permission', [
@@ -8901,8 +8906,8 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
                     disabled: busy || (!!reason && !m.checked),
                     onChange: () => pick(m),
                   }),
-                  h('span', null, m.name),
-                  reason ? h('small', null, reason) : null
+                  h('span', null, h('span', null, m.name), m.name !== m.model ? h('small', null, ' · ' + m.model) : null,
+                    reason ? h('small', { style: { display: 'block' } }, reason) : null)
                 );
               })
             );

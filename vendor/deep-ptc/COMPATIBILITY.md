@@ -1,5 +1,11 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.6.0 · 2026-12-28
+
+DSH 0.4.0-rc.1 和 0.3.0-rc.5 均已验证。Deep Group 的会话勾选独立于 DSH 全局子智能体选模设置。未自选和恢复默认的会话继续使用 DSH 原生策略。CLI 需要本地工作区和可用的原生协议，Antigravity 仅支持按确认任务执行。详见[使用指南](docs/model-workspace.zh.md)。
+
+Deep Group grants checked CLI and API models only to the current conversation. Restoring defaults returns delegation to DSH. Choose a separate DSH model for long-session summaries.
+
 ## 3.5.0 · 2026-12-27
 
 桌面与网页端新增官方模型菜单接入、按会话的子代理授权及工作项审核。以 DSH 0.4.0-rc.1 为主要验证环境，使用 0.3.0-rc.5 回归兼容。子代理需要宿主启用可选模型及其允许列表。项目卡依赖 DSH 工作区身份，未绑定的会话不会按目录推断规则。使用前请阅读[使用与迁移指南](docs/model-workspace.zh.md)。

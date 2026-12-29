@@ -10,5 +10,5 @@ export function supportsHost(version) {
 export function assertRcHost() {
   const url = resolveHost('@deepseek-ai/dsh-base/package.json');
   const version = url && JSON.parse(readFileSync(new URL(url), 'utf8')).version;
-  if (!supportsHost(version)) throw new Error('Deep PTC 2.9 requires a DSH RC starting at 0.3.0-rc.1. Detected: ' + (version ?? 'unknown'));
+  if (!supportsHost(version)) throw new Error('Evolve PTC requires a DSH RC starting at 0.3.0-rc.1. Detected: ' + (version ?? 'unknown'));
 }

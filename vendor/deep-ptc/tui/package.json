@@ -1,6 +1,6 @@
 {
   "name": "dsh-deep-ptc-tui",
-  "version": "3.5.0-tui",
+  "version": "3.6.0-tui",
   "description": "Deep PTC for dsh-TUI. Review task changes, answer cards, pause or resume work, and track project rules and acceptance evidence from the terminal.",
   "type": "module",
   "main": "lib/index.js",
@@ -25,7 +25,7 @@
     }
   },
   "dependencies": {
-    "dsh-deep-ptc-mode": "3.5.0",
+    "dsh-deep-ptc-mode": "3.6.0",
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "license": "MIT",

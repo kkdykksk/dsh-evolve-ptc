@@ -83,9 +83,15 @@ export function apply(ctx, options = {}) {
           text: ({ agent }) => {
             if (!enabled() || !covered(agent?.session)) return '';
             try {
-              const work = groupRuntime.api?.collaboration?.snapshot(agent.session) ?? [];
+              const collaboration = groupRuntime.api?.collaboration;
+              const work = collaboration?.snapshot(agent.session) ?? [];
+              const policy = collaboration?.policy.read(agent.session);
+              const grants = policy?.mode === 'selected'
+                ? 'Deep Group: choose only among these session grants (' + policy.permission + '): ' +
+                  JSON.stringify(collaboration.policy.routes(agent.session))
+                : policy?.mode === 'off' ? 'Deep Group: delegation disabled for this conversation.' : '';
               const active = work.filter(row => !row.stale && !['accepted','cancelled'].includes(row.phase));
-              return [teamRuntime.api?.digest?.(agent.session), active.length ? 'Deep Group child work · use work.list for details\n' +
+              return [grants, teamRuntime.api?.digest?.(agent.session), active.length ? 'Deep Group child work · use work.list for details\n' +
                 active.map(row=>[row.itemId, row.rev, row.run, row.phase, row.delivery?.id].filter(Boolean).join(' ')).join('\n') : ''].filter(Boolean).join('\n');
             } catch { return ''; }
           },

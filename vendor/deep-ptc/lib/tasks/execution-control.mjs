@@ -27,6 +27,7 @@ import { coded, NO_SESSION, WRONG_MODE } from '../cards/model-view.mjs';
 import { currentVersion, records, taskStatus, titleOf } from './task-state.mjs';
 import { TASK_ADJUST, readAdjustInput } from './task-bodies.mjs';
 import { taskRuntime } from './task-tool.mjs';
+import { holdStatus } from './hold-status.mjs';
 
 export const CONTROL_COMMAND = 'deep-ptc-task-control';
 export const CONTROL_VIA = ['panel', 'tui'];
@@ -75,7 +76,9 @@ export function installExecutionGate(ctx, { applies, enabled = () => true, tasks
     const session = exec.agent?.session;
     if (!session || !quietly(() => enabled(), true) || !advancesWork(exec.name, exec.arguments) || !quietly(() => applies(session), false)) return next();
     if (isSide(session)) return { kind: 'deny', reason: SIDE_READ_ONLY };
-    return readExecution(session, { tasks }).state === 'paused' ? { kind: 'deny', reason: HELD } : next();
+    if (readExecution(session, { tasks }).state !== 'paused') return next();
+    const hold = holdStatus(tasks.api.read(session), waitingCards(session));
+    return { kind: 'deny', reason: hold?.blockedBy ? HELD + ' ' + hold.next : HELD };
   });
 }
 
@@ -142,6 +145,9 @@ export function createControl({ tasks = taskRuntime, covers = () => true, kick =
       if (request.rev === undefined) return fail('invalid', 'A resume names the rev it was issued against. / 恢复请求缺少 rev。');
       if (!state.hold && !state.paused) return fail('not-paused', 'Nothing is paused. / 当前没有暂停。');
       if (request.rev !== state.rev) return fail('stale', `The task changed (rev ${state.rev}); look again before resuming. / 任务状态已变化，请刷新后再恢复。`);
+      const hold = holdStatus(state, waitingCards(session));
+      if (hold?.blockedBy === 'waiting-card') return fail(hold.blockedBy, '请先处理待回答的卡片。 / Answer the pending card first.');
+      if (hold?.blockedBy === 'need-reconfirm') return fail(hold.blockedBy, '请先重新确认任务卡，再恢复。 / Reconfirm the task first.');
       await api.append(session, records.release({ rev: request.rev, via: request.via }));
       const after = api.read(session);
       if (after.hold || after.paused || after.rev === state.rev) return fail('not-applied', 'The resume was not recorded. / 恢复未能记录。');

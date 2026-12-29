@@ -9,6 +9,7 @@ import { createWorkBoard } from './work-board.mjs';
 
 export const WORK_GUIDE = [
   'Deep Group: you are the main agent. Use deep_group action=work op=work.list to inspect allowed routes and structured work.',
+  'In selected mode choose the best fit for each assignment ONLY from work.list routes. Use the exact provider and model pair. If none fit, ask the user instead of switching routes.',
   'work.create or work.delegate args {opId,title,summary,acceptance:[checks],provider,model,permission:"consult"|"execute",dependsOn?:[itemId],maxRework?:0..5}. Use a unique stable opId. create only plans; delegate also starts.',
   'work.start {itemId,expectRev} starts a ready item or a requested revision. Only accepted dependencies count. Wait by ending the turn; do not poll or redispatch.',
   'work.unblock {itemId,expectRev,blockerId,text}. work.review {itemId,expectRev,deliveryId,verdict:"pass"|"changes",text} must cite actual evidence. Check reported results independently; a finished turn never implies acceptance.',
@@ -65,11 +66,7 @@ export function installCollaboration(ctx, api, team, journal, { sandbox } = {}) 
       'Child session or model changed.'
     );
     if (!row.finishing) policy.permitted(row.parent, row.route, row.permission);
-    else
-      check(
-        policy.choices(row.parent).configured?.some(r => sameRoute(r, row.route)),
-        'Host model permission revoked.'
-      );
+    else check(policy.read(row.parent).mode !== 'off', 'Session permission revoked.');
     const { execution, task } = team.service.authority(row.parent);
     check(execution?.state !== 'paused' && task?.status === 'confirmed', 'Main task has stopped.');
   }
@@ -190,11 +187,7 @@ export function installCollaboration(ctx, api, team, journal, { sandbox } = {}) 
         const item = board.itemOf(parent, row.itemId);
         const { execution, task } = team.service.authority(parent);
         if (!row.finishing) policy.permitted(parent, row.route, row.permission);
-        else
-          check(
-            policy.choices(parent).configured?.some(r => sameRoute(r, row.route)),
-            'Host authorization revoked.'
-          );
+        else check(policy.read(parent).mode !== 'off', 'Session permission revoked.');
         if (
           !item ||
           !board.matches(parent, item) ||
@@ -579,8 +572,9 @@ function installGuards(ctx, api, runtime, sandbox) {
         if (p.mode === 'inherit') return next();
         if (p.mode === 'off') return toolError('Delegation disabled.');
         check(!args.agent_preset || args.agent_preset === 'deep-ptc', 'Use the Deep PTC preset for managed work.');
-        const route = args.provider && args.model ? args : policy.choices(session).fallback;
-        check(route && Boolean(args.provider) === Boolean(args.model), 'Select a complete authorized route.');
+        const routes = policy.routes(session);
+        const route = args.provider && args.model ? args : routes.length === 1 ? routes[0] : undefined;
+        check(route && Boolean(args.provider) === Boolean(args.model), 'Choose an exact provider/model from work.list via work.delegate.');
         const result = await runtime.invoke(
           agent,
           'work.delegate',

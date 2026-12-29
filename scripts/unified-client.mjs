@@ -31,6 +31,9 @@ export function buildUnifiedClient(evolve, deep) {
     .replace(/深度 ?PTC/g, '进化 PTC').replaceAll('Deep PTC', 'Evolve PTC')
     .replace("sideTitle: '进化 PTC'", "sideTitle: '协作与卡片'")
     .replace("sideTitle: 'Evolve PTC'", "sideTitle: 'Collaboration and cards'") + features.slice(dictionariesEnd);
+  features = edit(features, "dsh: 'Deep PTC (DSH)'", "dsh: 'Evolve PTC (DSH)'");
+  features = edit(features, "'This command is available in Deep PTC sessions only. / 该功能仅在深度 PTC 会话中可用。'",
+    "'This command is available in Evolve PTC sessions only. / 该功能仅在进化 PTC 会话中可用。'");
   features = edit(features, "const STATUS_PREFIX = 'Deep PTC · ';", "const STATUS_PREFIX = 'Evolve PTC · ';");
   features = edit(features, '    return dictionaries;', `    Object.assign(dictionaries.zh, {
       settingsTabEvolve: '开发与纠错', settingsFind: '查找设置', settingsEmpty: '没有匹配项',
@@ -217,6 +220,16 @@ export function buildUnifiedClient(evolve, deep) {
         ${marker}`);
     features = features.slice(0, from) + part + features.slice(until);
   }
+  // Ratings and the CLI executable form are independent drafts. Make a
+  // conflicting revision visible and keep the notes available for review.
+  features = edit(features, 'const locked = busy || !state.writable;\n      const change = rows =>',
+    'const stale = !!draft && draft.revision !== state.revision;\n      const locked = busy || !state.writable || stale;\n      const change = rows =>');
+  features = edit(features, 'if (!draft || busy) return;\n        setBusy(true);\n        try {\n          for (const row of value)',
+    'if (!draft || locked) return;\n        setBusy(true);\n        try {\n          for (const row of value)');
+  features = edit(features, "draft ? h('button', { type: 'button', disabled: busy, onClick: () => { edit(null); report(''); } }, t('teamReload')) : null,",
+    `stale && !busy ? h('span', { role: 'alert' }, t('changed')) : null,
+          draft ? h('button', { type: 'button', disabled: busy, onClick: () => { edit(null); report(''); } },
+            t(stale ? 'reloadLatest' : 'teamReload')) : null,`);
   // Distinguish a failed skill-list request from an empty catalog. Keep
   // filtering useful with a long catalog, and allow refresh without restarting.
   features = edit(features, "      const [query, setQuery] = React.useState('');\n      React.useEffect(() => {\n        let live = true;\n        if (typeof fetch !== 'function')",

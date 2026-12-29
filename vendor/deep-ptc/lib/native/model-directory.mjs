@@ -53,8 +53,9 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
   }
   async function listed(member) {
     if (controller.signal.aborted || !enabled()) return [];
-    const hit = cache.get(member);
-    if (hit?.until > Date.now()) return hit.models;
+    // DSH polls provider catalogs even with the panel closed. Keep the snapshot
+    // until refresh/config change. exact() always probes again before dispatch.
+    if (cache.has(member)) return cache.get(member);
     if (pending.has(member)) return pending.get(member);
     const epoch = generation;
     const promise = inspect(member, controller.signal, homedir())
@@ -67,14 +68,14 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
           seen.add(row.id);
           return true;
         });
-        cache.set(member, { models, until: Date.now() + 120000 });
+        cache.set(member, models);
         errors.delete(member);
         return models;
       })
       .catch(error => {
         if (epoch === generation) {
           errors.set(member, String(error.message).split('\n')[0].slice(0, 180));
-          cache.set(member, { models: [], until: Date.now() + 15000 });
+          cache.set(member, []);
         }
         return [];
       })

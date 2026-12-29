@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.6.0 · 2026-12-28
+
+- Deep Group 按会话直接勾选本机 CLI 和 DSH API 模型。主代理按任务从已勾选的模型中挑选。无需预先配置 DSH 全局选模列表，其他会话不受影响。
+- 修复 [#118](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/118)。宿主轮询模型目录时复用已有结果。Windows 下优先以隐藏窗口方式启动已识别的 npm Codex 原生程序。更换账号或安装 CLI 后可手动刷新。
+- 修复 [#119](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/issues/119)。模型能区分需要重新确认、仍有待回答卡片和可以恢复三种状态。确认或应用任务卡后仍须由用户单独恢复。
+
 ## 3.5.0 · 2026-12-27
 
 - 项目卡、历史、提案和引导状态按工作区 ID 保存。移除目录树作用范围，增加旧资料迁移、Markdown 导入导出和版本冲突保护。
