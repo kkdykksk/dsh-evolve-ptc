@@ -1,8 +1,9 @@
 // The rule language is data only. All evaluation is against a single host snapshot.
 // Host state and the persisted author/role are authoritative, never card or message text.
 import { createHash } from 'node:crypto';
+import { ALL_MEMBER_IDS } from '../team/members.mjs';
 
-export const agents = ['dsh', 'codex', 'claude', 'antigravity'];
+export const agents = ALL_MEMBER_IDS;
 export const own = (map, id) => map && Object.hasOwn(map, id) ? map[id] : undefined;
 export const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const identifier = id => typeof id === 'string' && /^[A-Za-z][A-Za-z0-9._-]{0,63}$/u.test(id) && !Object.hasOwn(Object.prototype, id);

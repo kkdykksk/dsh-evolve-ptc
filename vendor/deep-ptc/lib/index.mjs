@@ -100,7 +100,8 @@ export const Config = z.object({
     codex: z.string().default(''),
     claude: z.string().default(''),
     antigravity: z.string().default(''),
-  }).default({ codex: '', claude: '', antigravity: '' }).volatile(),
+    opencode: z.string().default(''),
+  }).default({ codex: '', claude: '', antigravity: '', opencode: '' }).volatile(),
   // Notices: sounds (a sound when a card waits, one when a task ends), and the card at the bottom right of the screen.
   sounds: z.boolean().default(true).volatile(),
   notifySound: z.boolean().default(true).volatile(),

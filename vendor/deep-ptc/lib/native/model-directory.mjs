@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { probeCliOptions } from '../group/cli-options.mjs';
 import { memberLabel } from '../group/group-state.mjs';
 
-export const NATIVE_CHANNELS = ['codex', 'claude', 'antigravity'];
+export const NATIVE_CHANNELS = ['codex', 'claude', 'antigravity', 'opencode'];
 export const providerOf = member => 'deep-group-' + member;
 export const channelOf = provider => NATIVE_CHANNELS.find(member => providerOf(member) === provider);
 export const routeKey = ({ provider, model }) => JSON.stringify([provider, model]);
@@ -17,6 +17,7 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
     pending = new Map(),
     errors = new Map();
   const controller = new AbortController();
+  const variants = new WeakMap();
   let generation = 0;
   function reset() {
     generation++;
@@ -24,7 +25,7 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
     pending.clear();
     errors.clear();
   }
-  async function inspect(member, signal, cwd) {
+  async function inspect(member, signal, cwd, model) {
     if (!NATIVE_CHANNELS.includes(member) || !enabled()) throw new Error('Deep Group is disabled.');
     signal?.throwIfAborted();
     let cli = (await manager.loadClis(false, { signal })).find(row => row.id === member);
@@ -40,12 +41,14 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
     }
     if (/\.(cmd|bat)$/iu.test(cli.path))
       throw new Error('请选择原生可执行文件或 Node 入口。 / Select a native executable or a Node entry.');
-    const catalog = await probeOptions(member, { cli, cwd, pathDirs: manager.getPathDirs(), signal, native: true });
+    const catalog = await probeOptions(member, { cli, cwd, pathDirs: manager.getPathDirs(), signal, native: true, model });
     signal?.throwIfAborted();
     if (member === 'claude' && !catalog?.restricted)
       throw new Error('请升级支持 --restricted 的 Claude Code。 / Update Claude Code.');
     if (member === 'antigravity' && catalog?.source !== 'agy-acp')
       throw new Error('请检查 Antigravity 登录与 ACP 支持。 / Antigravity ACP unavailable.');
+    if (member === 'opencode' && catalog?.source !== 'opencode-acp')
+      throw new Error('请检查 OpenCode CLI 的登录和 ACP 支持。 / OpenCode ACP unavailable.');
     if (!catalog?.available || !catalog.models?.length || catalog.permissionBlocked) {
       throw new Error('无法读取可用模型，请检查登录与 CLI 策略。 / No available CLI models.');
     }
@@ -109,7 +112,20 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
       const row = (await listed(member)).find(row => row.id === model);
       signal?.throwIfAborted();
       if (!row) throw new Error('CLI model unavailable. / 当前 CLI 模型不可用，请刷新后重新选择。');
-      const efforts = row.efforts ?? [];
+      // ACP only reports variants of the active model. Look up other models lazily,
+      // once per cached row, without launching a process per model in listModels.
+      let details = row;
+      if (member === 'opencode' && row.effortsKnown === false) {
+        if (!variants.has(row)) {
+          variants.set(row, inspect(member, controller.signal, homedir(), model)
+            .then(({ catalog }) => catalog.models.find(item => item.id === model))
+            .catch(error => { variants.delete(row); throw error; }));
+        }
+        details = await variants.get(row);
+        signal?.throwIfAborted();
+        if (!details) throw new Error('OpenCode model unavailable. / 请刷新模型列表。');
+      }
+      const efforts = details.efforts ?? [];
       return {
         ...metadata(member, row),
         // This is the DSH-side request envelope, not a claim about the CLI's native thread size.
@@ -118,7 +134,7 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
           ? {
               reasoning: {
                 efforts,
-                ...(efforts.some(e => e.id === row.defaultEffort) ? { defaultEffort: row.defaultEffort } : {}),
+                ...(efforts.some(e => e.id === details.defaultEffort) ? { defaultEffort: details.defaultEffort } : {}),
               },
             }
           : {}),
@@ -126,7 +142,7 @@ export function nativeDirectory({ manager, enabled, probeOptions = probeCliOptio
     },
     async exact({ provider, model, reasoningEffort }, signal, cwd) {
       const member = channelOf(provider);
-      const { cli, catalog } = await inspect(member, signal, cwd);
+      const { cli, catalog } = await inspect(member, signal, cwd, model);
       const row = catalog.models.find(row => row.id === model);
       if (!row || !model || /^-|[\r\n\0]/u.test(model))
         throw new Error('所选模型在当前目录不可用，已停止，未改用其它模型。 / CLI route unavailable.');

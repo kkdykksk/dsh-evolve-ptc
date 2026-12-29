@@ -45,6 +45,12 @@ export function buildUnifiedClient(evolve, deep) {
     });
     return dictionaries;`);
 
+  // Preserve Evolve's registered section while the form is being reloaded.
+  // A late form is published to every open settings view via joinedSettings.
+  const gate = core.indexOf('    const mountGated = () => {');
+  const gateEnd = core.indexOf('    try {\n      if (typeof ctx.effect', gate);
+  if (gate < 0 || gateEnd < gate) throw new Error('Missing settings service boundary');
+  core = core.slice(0, gate) + '    const mountGated = registerAll;\n' + core.slice(gateEnd);
   // One set of Evolve slots survives optional service loss. The upstream form
   // registration supplies the feature panels only while the form is served.
   const start = features.indexOf('    ctx.effect(() => ctx.configForms.whileServed([NS], () => {');
@@ -67,7 +73,7 @@ export function buildUnifiedClient(evolve, deep) {
   // Keep shell discovery in Basic. The Developer tab owns the other 19
   // settings. With no forms service the standalone controls remain available.
   core = edit(core, 'form: props.form ?? readForm(ctx), component: SettingsCard }))))',
-    'form: props.form ?? readForm(ctx), component: joinedSettings.get()?.form ? UnifiedSettings : SettingsCard }))))');
+    'form: props.form ?? readForm(ctx), component: UnifiedSettings }))))');
   core = edit(core, '  const LIMITS = {', `  const DEVELOPER_GROUPS = [
     ['waitGroup', ['foregroundSeconds', ...GROUPS[1][1]]], ...GROUPS.slice(2),
   ];
@@ -132,8 +138,8 @@ export function buildUnifiedClient(evolve, deep) {
         ['basic', 'diagnostics', t('diagTitle')],
         ['skills', 'autoKeepSkills', t('autoKeepSkills'), t('skillsFilter')],
         ['group', 'nativeText', t('nativeText')],
-        ['group', 'groupRatings', t('teamRatings'), 'Codex Claude Code Antigravity ' + t('teamCost')],
-        ['group', 'groupCliPaths', t('groupCliPathsTitle'), 'Codex Claude Code Antigravity'],
+        ['group', 'groupRatings', t('teamRatings'), Object.values(cliNames).join(' ') + ' ' + t('teamCost')],
+        ['group', 'groupCliPaths', t('groupCliPathsTitle'), Object.values(cliNames).join(' ')],
         ...developerKeys.map(([key, label, group]) => ['evolve', key, label, group]),
       ] : [];
       const matches = index.filter(item =>
@@ -190,6 +196,8 @@ export function buildUnifiedClient(evolve, deep) {
 .ev-results>button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--dpt-accent,#3370ff) 12%,transparent)}
 .ev-results code{font-size:12px;color:var(--dsw-alias-label-secondary);white-space:normal;overflow-wrap:anywhere}`);
 
+  // Allow only known feature keys to look up dependency descriptions.
+  features = edit(features, "row.locked ? h('span', { className: 'dpt-skill-required' },", "row.locked && FEATURE_LABELS[row.feature] ? h('span', { className: 'dpt-skill-required' },");
   // A concurrent write must never silently rebase an old shell or CLI path
   // draft onto a newer revision. Offer a deliberate reload after a conflict.
   for (const [field, reset, marker] of [
@@ -197,8 +205,7 @@ export function buildUnifiedClient(evolve, deep) {
           setDistribution(state.value.wslDistribution ?? '');
           setShellExecutable(state.value.shellExecutable ?? '');`,
       "h('button', { type: 'submit', disabled: disabled || (windowsBash && !shellExecutable.trim()),"],
-    ['revision', `const stored = state.value.groupCliPaths ?? {};
-          setDraft({ codex: stored.codex ?? '', claude: stored.claude ?? '', antigravity: stored.antigravity ?? '' });`,
+    ['revision', `setDraft(cliPaths(state.value.groupCliPaths ?? {}));`,
       "h('button', { type: 'submit', disabled, style: { justifySelf: 'start', padding: '7px 16px' } }, t(saving ? 'saving' : 'groupCliPathsSave'))"],
   ]) {
     const from = features.indexOf(field === 'revision' ? '    function GroupCliPathsSection(' : '    function Card({ view, form, t })');
@@ -220,6 +227,27 @@ export function buildUnifiedClient(evolve, deep) {
         ${marker}`);
     features = features.slice(0, from) + part + features.slice(until);
   }
+  // Late service arrival, a read-only form and pending writes are distinct.
+  // Keep one in-flight mutation per switch even when a user double clicks.
+  const toggleStart = features.indexOf('    function ToggleRow(');
+  const toggleEnd = features.indexOf('    function NotifyPopupRow(', toggleStart);
+  if (toggleStart < 0 || toggleEnd < toggleStart) throw new Error('Missing settings switches');
+  let toggle = features.slice(toggleStart, toggleEnd);
+  toggle = edit(toggle, 'const stored = useFormValue(form, setting);',
+    `const snapshot = React.useSyncExternalStore(
+        React.useCallback(fn => form?.subscribe?.(fn) ?? (() => {}), [form]),
+        React.useCallback(() => form?.getSnapshot?.(), [form]));
+      const stored = snapshot?.value?.[setting];
+      const pending = React.useRef(false);
+      const [busy, setBusy] = React.useState(false);`);
+  toggle = edit(toggle, 'const writable = form?.getSnapshot?.()?.writable !== false && form !== undefined;',
+    "const writable = snapshot?.writable !== false && typeof form?.mutate === 'function';");
+  toggle = edit(toggle, 'if (!writable) return;', 'if (!writable || locked || pending.current) return; pending.current = true; setBusy(true);');
+  toggle = edit(toggle, 'form.getSnapshot().revision);', 'snapshot.revision);');
+  toggle = edit(toggle, 'if (!ok) setFailed(true);', 'if (!ok || ok.ok === false) setFailed(true);');
+  toggle = edit(toggle, 'catch { setFailed(true); }', 'catch { setFailed(true); } finally { pending.current = false; setBusy(false); }');
+  toggle = edit(toggle, 'disabled: !writable || locked,', 'disabled: !writable || locked || busy,');
+  features = features.slice(0, toggleStart) + toggle + features.slice(toggleEnd);
   // Ratings and the CLI executable form are independent drafts. Make a
   // conflicting revision visible and keep the notes available for review.
   features = edit(features, 'const locked = busy || !state.writable;\n      const change = rows =>',

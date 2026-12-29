@@ -1,17 +1,23 @@
 # dsh-deep-ptc-tui
 
-3.6.0-tui 修正了暂停后的恢复提示。如果暂停期间又发送了消息，请先确认或应用任务卡并处理待回答的卡片，再按 `r` 或输入 `/ptc-resume` 恢复。新的模型选择与右侧 Deep Group 控制台面向桌面和网页。
+3.7.0-tui 同步更新共享内核。要在 Deep Group 选择 OpenCode CLI 主模型或子代理，请在桌面或网页端安装[普通版 3.7.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.7.0)。终端版继续使用原生任务卡、对话框与面板。
 
 dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode** 是**两个平行版本**：同一份内核（任务系统、项目卡、对话卡片、深度睡眠、技能、工具与 preset），不同的界面。
 
 | 包 | 版本 | 面向 | 不含 |
 | --- | --- | --- | --- |
-| dsh-deep-ptc-mode | 3.6.0 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
-| dsh-deep-ptc-tui | 3.6.0-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由；深度创造模式与虚拟 DSH 长期不做 |
+| dsh-deep-ptc-mode | 3.7.0 | DeepSeek Harness 桌面/网页 | TUI 面板与终端对话框 |
+| dsh-deep-ptc-tui | 3.7.0-tui | dsh-TUI 终端 | 桌面通知、提示音、DSH Go 镜像、网页路由、Deep Group 控制台、深度创造模式与虚拟 DSH |
 
-两个版本每次同步发版：例如 3.6.0 与 3.6.0-tui。TUI 版只装配终端需要的行；普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
+两个版本同步发版。TUI 版只装配终端需要的行，普通版不包含 TUI 适配。按长期策略（项目卡 R34），TUI 版不做深度创造模式与虚拟 DSH。
+
+## 3.7.0-tui
+
+固定依赖普通版 3.7.0 内核。要求 DSH 0.3.0-rc.1 起的 RC 版本和 Node.js `^24.22.3 || >=26.13.1`。升级后请重启 dsh-TUI。
 
 ## 3.6.0-tui
+
+3.6.0-tui 修正了暂停后的恢复提示。如果暂停期间又发送了消息，请先确认或应用任务卡并处理待回答的卡片，再按 `r` 或输入 `/ptc-resume` 恢复。新的模型选择与右侧 Deep Group 控制台面向桌面和网页。
 
 固定依赖普通版 3.6.0 内核。终端继续显示工作区项目卡和待审核提案。未确认工作区归属时，插件不再根据目录推断项目卡。升级后请重启 dsh-TUI。
 
@@ -45,7 +51,7 @@ dsh-TUI 的 Deep PTC 终端版。它与同仓库根目录的 **dsh-deep-ptc-mode
 
 先安装 dsh-TUI，再把 TUI 包装进 dsh-tui profile：
 
-    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@3.6.0-tui
+    dsh plugin --profile dsh-tui add dsh-deep-ptc-tui@3.7.0-tui
 
 TUI 版依赖同版本的 dsh-deep-ptc-mode（共享内核），装 TUI 包时会一并安装主包作为依赖。**不要**再把普通版 dsh-deep-ptc-mode 作为单独的 bundle 装进同一个 profile：TUI 包的 patch 已经插入内核行，重复会出现同一个行 id。普通版只用于普通 DeepSeek Harness profile。
 

@@ -34,6 +34,12 @@ export function executionSettings({ member, model, effort, catalog }, writable) 
   }
   if (member === 'antigravity' && catalog.source === 'agy-acp')
     return { model, effort, permission: writable ? 'auto' : 'plan' };
+  if (member === 'opencode' && catalog.source === 'opencode-acp') {
+    const permission = writable ? 'build' : 'plan';
+    if (!catalog.permissions?.some(p => p.id === permission))
+      throw new Error('OpenCode 模式不可用。 / Missing OpenCode mode: ' + permission);
+    return { model, effort, permission };
+  }
   throw new Error('Unsupported CLI permission or transport. / 无法确认当前 CLI 的权限或通信协议。');
 }
 
@@ -71,10 +77,10 @@ export function createNativeTurns({
     const sandbox = ctx.get('sandboxPolicy')?.resolve({ session })?.mode;
     const plan = agent.ctx?.get?.('planMode')?.get?.(agent);
     if (
-      request.provider === 'deep-group-antigravity' &&
+      ['deep-group-antigravity', 'deep-group-opencode'].includes(request.provider) &&
       (sandbox === 'read-only' || !sandbox || plan?.active || plan?.pending)
     ) {
-      throw new Error('Antigravity 的计划模式无法保证严格只读。 / Use a read-only capable model.');
+      throw new Error('此 CLI 的计划模式无法保证严格只读。 / Use a read-only capable model.');
     }
     const writable =
       taskReady &&
@@ -139,7 +145,7 @@ export function createNativeTurns({
       const input = publicInput(request.messages, request, previous, includeHistory);
       const overview = () => stateFor(ctx, parent, role, api.collaboration?.overview(agent));
       const settings = executionSettings(route, bound.writable);
-      if (!bound.writable && route.member === 'antigravity' && work) paused();
+      if (!bound.writable && ['antigravity', 'opencode'].includes(route.member) && work) paused();
       const initialSessionId = input.resume ? previous.nativeSessionId : '';
       bridge = await bridgeFactory({
         agent,

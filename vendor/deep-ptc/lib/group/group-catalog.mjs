@@ -115,10 +115,12 @@ export function createGroupCatalog({ detect, customPaths, probeOptions, workspac
       : { kind: 'unknown', cwd: '', host: '', key: 'unknown', localAvailable: false, reason: 'Workspace directory is unknown.' };
   };
 
-  const catalogKey = (session, member) => JSON.stringify([infoOf(session).key, member]);
+  // OpenCode reports variants for one selected model, which may differ between conversations.
+  const catalogKey = (session, member, ws = infoOf(session)) =>
+    JSON.stringify([ws.key, member, member === 'opencode' ? session?.id : undefined]);
   const catalogOf = (session, member) => catalogCache.get(catalogKey(session, member))?.catalog;
 
-  async function loadCatalog(member, { session, refresh = false, signal } = {}) {
+  async function loadCatalog(member, { session, refresh = false, signal, model } = {}) {
     if (!CLI_IDS.includes(member)) throw new Error(`Unknown CLI member: ${member}`);
     signal?.throwIfAborted?.();
     const ws = infoOf(session);
@@ -132,20 +134,20 @@ export function createGroupCatalog({ detect, customPaths, probeOptions, workspac
         models: [],
         defaultModel: '',
         defaultEffort: '',
-        permissions: [{ id: defPerm, name: 'Auto-review', description: '', isAutoReview: true }],
+        permissions: member === 'opencode' ? [] : [{ id: defPerm, name: 'Auto-review', description: '', isAutoReview: true }],
         defaultPermission: defPerm,
         error: ws.reason || 'Local CLI probing is disabled for this workspace.',
       };
     }
     const cli = await cliRow(member, { signal });
     signal?.throwIfAborted?.();
-    const key = JSON.stringify([ws.key, member]);
+    const key = catalogKey(session, member, ws);
     const cached = catalogCache.get(key);
-    if (!refresh && cached && cached.path === cli?.path && Date.now() - cached.at < CATALOG_TTL_MS) {
+    if (!refresh && cached && cached.model === model && cached.path === cli?.path && Date.now() - cached.at < CATALOG_TTL_MS) {
       return cached.catalog;
     }
     const pending = catalogInflight.get(key);
-    if (pending && pending.path === cli?.path && !pending.ac.signal.aborted && !signal) return pending.task;
+    if (pending && pending.model === model && pending.path === cli?.path && !pending.ac.signal.aborted && !signal) return pending.task;
 
     const ac = new AbortController();
     const onOuterAbort = () => ac.abort(signal.reason);
@@ -154,7 +156,7 @@ export function createGroupCatalog({ detect, customPaths, probeOptions, workspac
     const probeEntry = { sessionId: session?.id ?? '', member, ac };
     activeProbes.add(probeEntry);
 
-    const options = { cli, cwd: ws.cwd, pathDirs: getPathDirs(), signal: ac.signal };
+    const options = { cli, cwd: ws.cwd, pathDirs: getPathDirs(), signal: ac.signal, model };
     const task = Promise.resolve()
       .then(() => probeOptions(member, options))
       .then(catalog => {
@@ -162,7 +164,7 @@ export function createGroupCatalog({ detect, customPaths, probeOptions, workspac
           for (const [id, entry] of catalogCache) {
             if (Date.now() - entry.at >= CATALOG_TTL_MS) catalogCache.delete(id);
           }
-          catalogCache.set(key, { catalog, at: Date.now(), path: cli?.path });
+          catalogCache.set(key, { catalog, model, at: Date.now(), path: cli?.path });
         }
         if (ac.signal.aborted) throw new Error('Deep Group options probe aborted.');
         return catalog;
@@ -172,7 +174,7 @@ export function createGroupCatalog({ detect, customPaths, probeOptions, workspac
         signal?.removeEventListener?.('abort', onOuterAbort);
         if (catalogInflight.get(key)?.task === task) catalogInflight.delete(key);
       });
-    catalogInflight.set(key, { path: cli?.path, task, ac });
+    catalogInflight.set(key, { path: cli?.path, model, task, ac });
     return task;
   }
 

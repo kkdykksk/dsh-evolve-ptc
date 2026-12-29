@@ -8,16 +8,11 @@
 
 import { MEMBER_KINDS, RECEIPTS, REQUEST_KINDS, SCOPES, VERDICTS, latestDelivery, openBlockers, priorResult } from './team-state.mjs';
 import { activeBriefs, sourceOf, writeBarrier } from './coordination.mjs';
+import { BUILTIN_MEMBERS } from './members.mjs';
 import { agents, currentAcceptance, duty, identifier, scope } from '../group-system/rules.mjs';
 import { outstandingSend } from '../group-system/schedule.mjs';
 
-export const BUILTIN_MEMBERS = Object.freeze({
-  user: { label: 'User', kind: 'user' },
-  dsh: { label: 'Deep PTC (DSH)', kind: 'dsh' },
-  codex: { label: 'Codex', kind: 'cli' },
-  claude: { label: 'Claude Code', kind: 'cli' },
-  antigravity: { label: 'Antigravity', kind: 'cli' },
-});
+export { BUILTIN_MEMBERS };
 export const DEFAULT_SCOPES = Object.freeze(['read', 'report', 'request', 'review']);
 const ALL_SCOPES = SCOPES;
 

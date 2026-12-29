@@ -4,7 +4,7 @@
 // Who acts is always derived here, never read from a request:
 //   browser route        → user (private view, may pair/revoke/authorize repositories)
 //   deep_group tool      → dsh
-//   launched CLI process → its bridge credential (codex / claude / antigravity)
+//   launched CLI process → its per-member bridge credential
 //   paired client        → the member whose credential hash matches (external)
 
 import { registerProjection } from '../core/layer.mjs';

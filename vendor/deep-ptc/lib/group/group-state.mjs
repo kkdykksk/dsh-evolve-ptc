@@ -4,6 +4,7 @@
 // use the native model projection and the shared team journal respectively.
 
 import { sourceOf } from '../team/coordination.mjs';
+import { ALL_MEMBER_IDS, BUILTIN_MEMBERS, CLI_MEMBER_IDS } from '../team/members.mjs';
 import { applyReceipt, inboxCard, grantsFor } from '../group-system/cards.mjs';
 
 export const GROUP_KEY = 'deepPtcGroup';
@@ -11,8 +12,7 @@ export const GROUP_EVENT = 'plugin:dsh-deep-ptc-mode/group';
 export const GROUP_COMMAND = 'deep-ptc-group';
 export const GROUP_TOOL = 'deep_group';
 
-export const CLI_MEMBER_IDS = Object.freeze(['codex', 'claude', 'antigravity']);
-export const ALL_MEMBER_IDS = Object.freeze(['dsh', ...CLI_MEMBER_IDS]);
+export { ALL_MEMBER_IDS, CLI_MEMBER_IDS };
 // cli_approval (2.8.7): a CLI asks the user to act outside its sandbox; only the user sees and decides it.
 export const CARD_KINDS = Object.freeze(['reminder', 'bug_report', 'handoff', 'question', 'task_delegation', 'ui_card', 'cli_approval']);
 export const CARD_PRIORITIES = Object.freeze(['normal', 'high']);
@@ -32,11 +32,7 @@ export const pairKey = (from, to) => `${String(from)}->${String(to)}`;
 
 /** Human-readable display label for any group participant. */
 export function memberLabel(id) {
-  if (id === 'dsh') return 'Deep PTC (DSH)';
-  if (id === 'codex') return 'Codex';
-  if (id === 'claude') return 'Claude Code';
-  if (id === 'antigravity') return 'Antigravity';
-  if (id === 'user') return 'User';
+  if (Object.hasOwn(BUILTIN_MEMBERS, id)) return BUILTIN_MEMBERS[id].label;
   if (id === 'all') return 'All members';
   return String(id ?? '');
 }
@@ -229,7 +225,13 @@ export function foldGroup(previous, event) {
     if (!CLI_MEMBER_IDS.includes(member) || !state.members[member]) return state;
     const cursors = { ...state.cursors };
     delete cursors[member];
-    return { ...state, seq, cursors, members: { ...state.members, [member]: { ...state.members[member], nativeSessionId: '', memberKey: clip(event.data.key, 600), status: state.members[member].awake ? 'idle' : 'sleeping' } } };
+    const previous = state.members[member];
+    const next = {
+      ...previous, nativeSessionId: '', memberKey: clip(event.data.key, 600),
+      cliPath: clip(event.data.cliPath, 400) || previous.cliPath,
+      status: previous.status === 'running' ? 'running' : previous.awake ? 'idle' : 'sleeping',
+    };
+    return { ...state, seq, cursors, members: { ...state.members, [member]: next } };
   }
 
   if (op === 'clear_thread') {

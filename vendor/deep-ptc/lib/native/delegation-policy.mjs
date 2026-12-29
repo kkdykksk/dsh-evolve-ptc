@@ -2,6 +2,9 @@ import { channelOf, sameRoute, routeKey } from './model-directory.mjs';
 import { ownerOf } from '../project/workspace-owner.mjs';
 import { digest } from '../group-system/rules.mjs';
 
+// A CLI's plan agent is not a read-only sandbox.
+const supportsConsult = cli => cli !== 'antigravity' && cli !== 'opencode';
+
 const isRoute = route =>
   typeof route?.provider === 'string' && !!route.provider && typeof route.model === 'string' && !!route.model;
 const reject = message => {
@@ -55,7 +58,7 @@ export function delegationPolicy(ctx, api, journal) {
       reject('本会话未授权该模型。请从 work.list 中选择已获许可的模型。 / Model not allowed. Choose from work.list.');
     if (permission === 'execute' && read(session).permission !== 'execute')
       reject('当前仅允许咨询。 / Consultation only.');
-    if (permission === 'consult' && channelOf(route.provider) === 'antigravity') {
+    if (permission === 'consult' && !supportsConsult(channelOf(route.provider))) {
       reject('此 CLI 无法保证严格只读，不能用于只读咨询。 / Read-only execution unavailable.');
     }
   }
@@ -78,7 +81,7 @@ export function delegationPolicy(ctx, api, journal) {
               name: row.name || row.id,
               enabled: available(session, route),
               checked: state.mode === 'selected' && allowed(session, route, state),
-              consult: cli !== 'antigravity',
+              consult: supportsConsult(cli),
             };
           });
           if (!entries.length && cli)
@@ -130,7 +133,7 @@ export function delegationPolicy(ctx, api, journal) {
       const catalogs = new Map();
       for (const r of request.routes) {
         if (!available(session, r) || !providers.has(r.provider)) reject('当前渠道不可用。 / DSH provider unavailable.');
-        if (permission === 'consult' && channelOf(r.provider) === 'antigravity')
+        if (permission === 'consult' && !supportsConsult(channelOf(r.provider)))
           reject('该渠道不支持严格只读。 / Read-only unavailable.');
         if (!catalogs.has(r.provider)) catalogs.set(r.provider, await llm.listModels(r.provider));
         if (!catalogs.get(r.provider).some(m => m.id === r.model))

@@ -20,6 +20,8 @@ export const capabilityKey = (ctx, session, route, cli, cwd, role) =>
         'deep-group-codex': process.env.CODEX_HOME,
         'deep-group-claude': process.env.CLAUDE_CONFIG_DIR,
         'deep-group-antigravity': process.env.GEMINI_CLI_HOME,
+        'deep-group-opencode': [process.env.OPENCODE_CONFIG, process.env.OPENCODE_CONFIG_DIR, process.env.OPENCODE_DB,
+          process.env.XDG_CONFIG_HOME, process.env.XDG_DATA_HOME],
       }[route.provider] ??
       null,
   ]);
@@ -136,6 +138,7 @@ export async function allowChannel(ctx, agent, route, signal, history) {
         detail:
           '会发送新消息、项目卡和任务信息，使用本机 CLI 登录与额度。确认任务后可在原生权限内执行。不会发送隐藏推理。请在 DSH 为摘要和自动审查选择独立模型。' +
           (route.provider === 'deep-group-antigravity' ? 'Antigravity 讨论使用原生计划模式，不保证严格只读。' : '') +
+          (route.provider === 'deep-group-opencode' ? 'OpenCode 讨论使用 Plan，执行使用 Build，遵循本地工具和权限配置，无法保证严格只读。' : '') +
           (history ? '你可以选择是否附带此对话已有的可见文字。' : ''),
         options: [...(history ? [{ label: share }] : []), { label: only }, { label: '取消' }],
       },

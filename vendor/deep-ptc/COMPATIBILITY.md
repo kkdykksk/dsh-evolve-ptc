@@ -1,5 +1,11 @@
 # 插件协作与验证范围 / Plugin workflows and verification
 
+## 3.7.0 · 2026-12-28
+
+在 DSH 0.4.0-rc.1 和 0.3.0-rc.5 验证 Deep Group 主模型和子代理流程。OpenCode 需要本机 CLI 支持 [ACP](https://opencode.ai/docs/cli/acp/) 的会话恢复、模型与模式配置。Windows x64 已验证 1.19.6、2.6.7。OpenCode 的 Plan 受本地配置影响，严格只读咨询和辅助模型任务不会交给它。请为摘要和自动审查配置独立的 DSH 模型。详见[接入说明](docs/model-workspace.zh.md#使用-opencode-cli)。
+
+OpenCode runs in a local workspace with its own configuration and tool permissions. Its Plan mode cannot guarantee read-only access. Select **Execute confirmed work** to authorize individual OpenCode models for delegation. The model picker and Deep Group panel are available on desktop and web.
+
 ## 3.6.0 · 2026-12-28
 
 DSH 0.4.0-rc.1 和 0.3.0-rc.5 均已验证。Deep Group 的会话勾选独立于 DSH 全局子智能体选模设置。未自选和恢复默认的会话继续使用 DSH 原生策略。CLI 需要本地工作区和可用的原生协议，Antigravity 仅支持按确认任务执行。详见[使用指南](docs/model-workspace.zh.md)。

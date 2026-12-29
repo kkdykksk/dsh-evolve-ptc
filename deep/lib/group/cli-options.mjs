@@ -2,6 +2,7 @@
 import { workspaceRootOf } from '../project/project-workspace.mjs';
 import { workspaceRows } from '../project/workspace-registry.mjs';
 import { probeCodexOptions, probeAntigravityOptions, probeClaudeOptions } from './cli-probes.mjs';
+import { probeOpenCodeOptions } from './opencode.mjs';
 
 export const GROUP_OPTIONS_PATH = '/deep-ptc/group/options';
 
@@ -9,9 +10,10 @@ export const DEFAULT_AUTO_REVIEW_PERMISSION = Object.freeze({
   codex: 'auto-review',
   antigravity: 'auto',
   claude: 'auto',
+  opencode: 'plan',
 });
 
-/** Default auto-review permission id for a given CLI member. */
+/** Default permission or agent mode for a given CLI member. */
 export function defaultPermissionFor(member) {
   return DEFAULT_AUTO_REVIEW_PERMISSION[member] ?? 'auto';
 }
@@ -41,13 +43,19 @@ function pickId(options, ...choices) {
 
 /**
  * Resolve effective `{ model, effort, permission }` for a CLI member given saved session memberState
- * and any dynamically probed CLI catalog. Always defaults permission to auto-review.
+ * and any dynamically probed CLI catalog.
  */
 export function resolveEffectiveSettings(member, memberState, catalog) {
   if (catalog?.permissionBlocked) throw new Error('No compatible permission mode. / 当前限制下没有可用的权限模式。');
   const models = catalog?.models ?? [];
   const permissions = catalog?.permissions ?? [];
   const saved = memberState ?? {};
+  if (member === 'opencode') {
+    if (saved.model && models.length && !models.some(m => m.id === saved.model))
+      throw new Error('OpenCode 模型不可用，请重新选择。 / OpenCode model unavailable.');
+    if (saved.permission && permissions.length && !permissions.some(p => p.id === saved.permission))
+      throw new Error('OpenCode 模式不可用。 / OpenCode mode unavailable.');
+  }
   const model = pickId(models, saved.model, catalog?.defaultModel);
   const entry = models.find(item => item.id === model);
   const effort = entry
@@ -135,7 +143,7 @@ export async function probeCliOptions(member, options = {}) {
       models: [],
       defaultModel: '',
       defaultEffort: '',
-      permissions: [{ id: defPerm, name: 'Auto-review', description: '', isAutoReview: true }],
+      permissions: member === 'opencode' ? [] : [{ id: defPerm, name: 'Auto-review', description: '', isAutoReview: true }],
       defaultPermission: defPerm,
       error: cli?.note || `${member} CLI is not installed.`,
     };
@@ -143,5 +151,6 @@ export async function probeCliOptions(member, options = {}) {
   if (member === 'codex') return probeCodexOptions(options);
   if (member === 'antigravity') return probeAntigravityOptions(options);
   if (member === 'claude') return probeClaudeOptions(options);
+  if (member === 'opencode') return probeOpenCodeOptions(options);
   throw new Error(`Unsupported Deep Group CLI member: ${member}`);
 }

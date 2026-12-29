@@ -4,7 +4,13 @@
 
 For the new primary and child model flow see [the guide](model-workspace.zh.md). This page covers existing advanced teams and legacy controls.
 
-For Deep PTC 3.6.0. Tested on an isolated DSH 0.4.0-rc.1 web profile.
+For Deep PTC 3.7.0 on desktop and web. Tested on an isolated DSH 0.4.0-rc.1 web profile.
+
+## OpenCode in an existing team
+
+Configure [OpenCode CLI](https://opencode.ai/docs/cli/acp/) on the DSH host and refresh Deep Group. In a conversation with an existing team, open **Connections & advanced → Show legacy controls** and wake OpenCode. Choose a model and any available reasoning effort in **OpenCode Chat**. You can bind a worktree, exchange cards and assign or review work. If a saved model or mode disappears, select a replacement before sending. Missing quota data is shown as unknown.
+
+Discussions use Plan. Confirmed work uses the selected mode. Local OpenCode permissions apply in both modes, so Plan cannot guarantee strict read-only access. A tool permission card lets you approve one request or reject it. A session grant for delegating work does not grant tool permissions.
 
 ## Proposing a task with a Codex leader
 
@@ -40,7 +46,7 @@ Open Team progress → Git repositories and worktrees, authorize a local reposit
 
 Copy the [deep-group-member](../skills/deep-group-member/SKILL.md) directory into your external client's skill directory. Keep pairing credentials separate from instructions, chat and Git.
 
-Deep Group team progress is a shared board for one main Deep PTC conversation. DSH itself, the CLIs that Deep Group launches, and agents the user started separately (Claude Code, Codex, Antigravity, a script) all read and update it through one server-side service on the local DSH host. The board carries intent, status, messages and receipts. Git carries code. The Deep Assignment Block still owns task confirmation, pause, acceptance of the main task and deep sleep: a delivered or accepted work item never closes the Deep PTC task.
+Deep Group team progress is a shared board for one main Deep PTC conversation. DSH itself, the CLIs that Deep Group launches, and agents the user started separately (Claude Code, Codex, Antigravity, OpenCode or a script) all read and update it through one server-side service on the local DSH host. The board carries intent, status, messages and receipts. Git carries code. The Deep Assignment Block still owns task confirmation, pause, acceptance of the main task and deep sleep: a delivered or accepted work item never closes the Deep PTC task.
 
 ## What the user sees
 
@@ -62,7 +68,7 @@ The caller is always derived from its credential, never from a request field.
 | --- | --- | --- | --- |
 | Browser | DSH web session | `user` (private view with local paths) | `/deep-ptc/group/team` |
 | DSH model | none (in-process tool) | `dsh` | `deep_group` action `team` |
-| CLI launched by Deep Group | per-member bridge token, revoked on sleep, clear and context change | `codex` / `claude` / `antigravity` | bridge `/v1/team` and the existing group routes |
+| CLI launched by Deep Group | per-member bridge token, revoked on sleep, clear and context change | `codex` / `claude` / `antigravity` / `opencode` | bridge `/v1/team` and the existing group routes |
 | Paired external client | `dgt.<teamId>.<secret>`; only its SHA-256 is stored | `x-…` member | bridge `/v1/team` only |
 
 Scopes: `read`, `report`, `request`, `review`, `plan`. A read-only observer gets `read`. Member, repository and pairing operations are the user's only. Moving a launched CLI to another worktree is the user's only. Revoking a member refuses its next call; re-pairing issues a new credential and the old one stays refused.

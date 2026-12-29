@@ -1,8 +1,12 @@
 # 深度 PTC 模式
 
-[English](README.md) · MIT · [桌面与网页 3.6.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.6.0) · [终端 3.6.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.6.0-tui)
+[English](README.md) · MIT · [桌面与网页 3.7.0](https://www.npmjs.com/package/dsh-deep-ptc-mode/v/3.7.0) · [终端 3.7.0-tui](https://www.npmjs.com/package/dsh-deep-ptc-tui/v/3.7.0-tui)
 
-Deep PTC 在 DeepSeek Harness 官方 PTC 预设上增加任务确认、交互卡片和多代理协作。先核对目标、约束和验收条件，执行中可插话、暂停或取消，交付时逐项查看证据。Deep Group 支持与 Codex、Claude Code 和 Antigravity 协作。
+Deep PTC 在 DeepSeek Harness 官方 PTC 预设上增加任务确认、交互卡片和多代理协作。先核对目标、约束和验收条件，执行中可插话、暂停或取消，交付时逐项查看证据。Deep Group 支持与 Codex、Claude Code、Antigravity 和 OpenCode 协作。
+
+**3.7.0**　桌面与网页端的 Deep Group 新增 [OpenCode CLI](https://opencode.ai/docs/cli/acp/)。升级后重启 DSH 并刷新页面。在运行 DSH 的电脑上配置好 OpenCode，再刷新 Deep Group。在 DSH 输入框的模型菜单中选择「OpenCode CLI · Deep PTC」下的主模型。要委派任务，在「子代理与协作」选择「按确认任务执行」，再勾选本会话允许使用的模型。
+
+OpenCode 讨论时用 Plan，获准执行时用 Build，均遵循本地权限配置。Plan 无法保证严格只读。当前支持本地工作区的文字交接。自定义安装路径可在「设置 → 深度 PTC → Deep Group → Deep Group CLI 路径」填写，也可设置 `DEEP_GROUP_OPENCODE_PATH`。[接入说明与权限范围](docs/model-workspace.zh.md#使用-opencode-cli)
 
 **3.6.0**　在右侧 Deep Group 直接勾选本会话允许的 CLI 和 DSH API 模型。主代理只在勾选范围内按任务挑选，无需修改 DSH 全局设置。修复 Windows 后台反复探测 Codex 弹窗和任务暂停后错误的恢复提示。升级后请重启 DSH 并刷新页面。[工作区项目卡和 Deep Group 使用指南](docs/model-workspace.zh.md)
 
@@ -18,15 +22,15 @@ Deep PTC 在 DeepSeek Harness 官方 PTC 预设上增加任务确认、交互卡
 
 **2.9.9 · [Group System](docs/deep-group-team.zh.md#group-system)**　负责人可设置交接条件、独立复核和返工上限。授权卡直接出现在对话输入框上方。成员等待依赖时无须定时查询进度。
 
-[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.6.0/tui/README.md)
+[安装与升级](#安装和升级) · [更新日志](CHANGELOG.md) · [测试报告](TEST_REPORT.md) · [兼容性](COMPATIBILITY.md) · [终端版说明](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/v3.7.0/tui/README.md)
 
 **2.9.5 新增** [负责人选择、成员评级、求助审批和临时团队卡](docs/deep-group-team.zh.md)。在「Deep PTC 设置 → Deep Group」填写评级和相对成本，再从成员对话或「团队进度」选择负责人。简单任务可以由负责人独立完成。
 
 **2.9.8 修复** Windows 桌面右下角通知「去 DSH 处理」会切到对应会话，并避免重复聚焦造成的窗口闪动；多题通知可正常前后翻页和提交。卡片草稿在跨端作答或提交成功后不会回填。
 
-## 3.6.0 使用指南
+## 3.7.0 使用指南
 
-**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本（本版在 `0.4.0-rc.1` 上验证）和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@3.6.0`。终端安装 `dsh-deep-ptc-tui@3.6.0-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
+**运行要求**　使用 DSH `0.3.0-rc.1` 起的 RC 版本（本版在 `0.4.0-rc.1` 上验证）和 Node.js `^24.22.3 || >=26.13.1`。桌面或网页安装 `dsh-deep-ptc-mode@3.7.0`。终端安装 `dsh-deep-ptc-tui@3.7.0-tui`，它会自动引入同版内核。同一 profile 只启用一个版本的入口。
 
 - **确认与插话**　直接打字会把等待中的旧卡锁定为「未回复」。即使消息写着“选 B”，也要在重新发出的卡片上提交。旧卡和旧通知不能替新卡作答。
 - **暂停与取消**　任务条可展开查看进度和证据。暂停后由你恢复。点「取消任务」会显示调整卡，点「确认取消」才结束任务。已有改动保留，外部进程需另行停止。任务换版后，深度睡眠需要重新授权。
@@ -695,15 +699,15 @@ Deep PTC 可以把其他插件提供的能力接进同一项任务：用 **DrawA
 
 ## 安装和升级
 
-运行环境请遵照本文开头的 3.6.0 版本要求。
+运行环境请遵照本文开头的 3.7.0 版本要求。
 
 本地目录或构建产物可通过插件管理器安装：
 
 ```js
-plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.6.0" })
+plugin_manager({ action: "install_bundle", target: "dsh-deep-ptc-mode@3.7.0" })
 // 也可从本地目录或安装包安装：
 plugin_manager({ action: "install_bundle", target: "C:\\path\\to\\dsh-deep-ptc-mode" })
-// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-3.6.0.tgz"
+// 或 target: "C:\\path\\to\\dsh-deep-ptc-mode-3.7.0.tgz"
 ```
 
 GitHub 地址：`github:lishize20040802-rgb/dsh-deep-ptc-mode`。该地址安装远端实际内容；本地升级不会自动发布到 GitHub/npm。

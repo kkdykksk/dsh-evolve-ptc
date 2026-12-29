@@ -213,7 +213,7 @@ export function installGroupRoutes(ctx, service, { logger = ctx.logger } = {}) {
         }
         if (op === 'send') {
           // What can be known now (busy, empty text, remote/unknown cwd) is answered here, so the view can show it.
-          try { manager.checkSend?.(session, body.member, body.text); }
+          try { manager.checkSend?.(session, body.member, body.text, body); }
           catch (error) { return sendJson(res, 409, { ok: false, error: String(error?.message ?? error) }); }
           const settings = (typeof body.model === 'string' || typeof body.effort === 'string' || typeof body.permission === 'string')
             ? { model: body.model, effort: body.effort, permission: body.permission }

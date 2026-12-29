@@ -1,6 +1,6 @@
 // Deep PTC state snapshot builder and authenticated loopback HTTP bridge for Deep Group.
 //
-// External CLI agents (Codex, Claude Code, Antigravity) talk to their mounted stdio MCP server
+// External CLI agents talk to their mounted stdio MCP server
 // (lib/group/mcp-server.mjs) or fallback CLI helper (lib/group/bridge-cli.mjs), which in turn calls
 // this localhost-only HTTP bridge with a per-process random bearer token. That keeps every Deep PTC
 // service (task card, project cards, conversation cards, inter-agent cards, user-authorized task
@@ -19,7 +19,7 @@ import { sleepRuntime } from '../sleep/sleep-context.mjs';
 import { taskRuntime } from '../tasks/task-tool.mjs';
 import { taskView } from '../tasks/task-state.mjs';
 import { taskSummary } from '../team/assignment.mjs';
-import { CLI_MEMBER_IDS, inboxCardsFor, memberLabel } from './group-state.mjs';
+import { ALL_MEMBER_IDS, CLI_MEMBER_IDS, inboxCardsFor, memberLabel } from './group-state.mjs';
 
 const hashOf = value => createHash('sha256').update(JSON.stringify(value ?? '')).digest('hex').slice(0, 16);
 
@@ -157,7 +157,7 @@ export function buildCliSystemPrompt(memberId, bridgeCliPath) {
     '- Leader: use overview with domain and minimum (1–5). Prefer solo for simple work or one qualified, affordable awake member. For advice use help.ask {leaderRev,taskVersion,to,title,body}; only the user approves. Do not treat a suggestion as a dispatch.',
     '- `deep_group_read_state`: read Deep PTC task card, workspace rules, group members, and incoming cards.',
     '- `deep_group_post_card`: post rich Deep PTC UI cards (stats, rows, progress, bars, steps, table, tags, text, callout, buttons) to the user.',
-    '- `deep_group_send_card`: communicate with other agents (dsh, codex, claude, antigravity, all) using structured cards (`reminder`, `bug_report`, `handoff`, `question`). Prefer cards over plain prose for cross-agent notices and bug reports.',
+    `- \`deep_group_send_card\`: communicate with other agents (${ALL_MEMBER_IDS.join(', ')}, all) using structured cards (\`reminder\`, \`bug_report\`, \`handoff\`, \`question\`). Prefer cards over plain prose for cross-agent notices and bug reports.`,
     '- `deep_group_delegate_task`: assign a structured task card to another agent. Unless already session-authorized, Deep PTC asks the user via an authorization card before dispatching.',
     '- `deep_group_reply_card`: acknowledge or reply to an incoming inter-agent card.',
     '- `deep_group_list_cards`: inspect recent group cards and pending delegations.',

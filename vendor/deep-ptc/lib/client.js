@@ -993,11 +993,12 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       mc_accepted: "已通过",
       mc_cancelled: "已取消",
       groupTitle: 'Deep Group', groupSubtitle: '旧版团队入口 · 共享状态与卡片',
-      groupTriggerHint: '展开 Deep Group：唤醒本地 Codex / Claude Code / Antigravity 或查看跨智能体卡片',
+      groupTriggerHint: '展开 Deep Group，唤醒本地 Codex、Claude Code、Antigravity、OpenCode 或查看跨智能体卡片',
       groupLocalClis: '本地 CLI 成员', groupInstalled: '已安装', groupNotFound: '未检测到', groupAppOnly: '仅检测到桌面端（需安装 agy CLI）',
+      groupOpenCodeAppOnly: '仅检测到桌面端，请安装 OpenCode CLI 或指定其路径',
       groupAwake: '已唤醒', groupWake: '唤醒', groupWaking: '唤醒中…', groupSleep: '休眠', groupOpenChat: '进入对话',
       groupRefreshing: '检测中…', groupAllMembers: '全体成员',
-      groupTabCodex: 'Codex 对话', groupTabClaude: 'Claude 对话', groupTabAntigravity: 'Antigravity 对话',
+      groupTabCodex: 'Codex 对话', groupTabClaude: 'Claude 对话', groupTabAntigravity: 'Antigravity 对话', groupTabOpenCode: 'OpenCode 对话',
       groupPendingAuthTitle: '等你批准（{count}）', groupApprovalCommand: '请求在沙箱外运行命令', groupApprovalFile: '请求修改沙箱外的文件', groupApprovalPermissions: '请求额外权限', groupAuthRules: '本会话已授权自动派发', groupRevoke: '撤销',
       groupRecentCards: '跨智能体卡片动态', groupSeverity: '严重程度',
       groupKindReminder: '提醒卡片', groupKindBug: 'Bug 报告卡片', groupKindHandoff: '交接卡片', groupKindQuestion: '提问卡片', groupKindDelegation: '任务委派卡片', groupKindUiCard: 'Deep PTC 卡片',
@@ -1022,6 +1023,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       groupPermMenuTitle: '权限模式',
       groupPermTriggerAria: '选择权限模式，当前：{perm}',
       groupPermDefaultTag: '默认',
+      groupPerm_build: 'Build · 执行',
+      groupPermDesc_build: '使用 OpenCode 的 Build 模式，按本地权限配置调用工具和修改文件。',
+      groupPerm_openCodePlan: 'Plan · 规划',
+      groupPermDesc_openCodePlan: '使用 OpenCode 的 Plan 模式分析任务、制定计划。可用工具由本地配置决定。',
       groupPerm_autoReview: '自动审查',
       groupPermDesc_autoReview: '自动审查并放行安全操作，高风险或越界操作前拦截确认',
       groupPerm_workspaceWrite: '工作区内修改',
@@ -1029,6 +1034,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       groupPerm_readOnly: '仅可查看',
       groupPermDesc_readOnly: '只读沙箱模式，写入或执行修改命令前需先授权',
       groupPermUnavailable: '没有符合当前限制的权限模式',
+      groupSelectionMissing: '已保存的选项 {choices} 不再可用，请重新选择后再发送。',
       groupPerm_readOnlySilent: '只读（不询问）',
       groupPerm_never: '沙箱静默执行',
       groupPermDesc_never: '在工作区沙箱内直接执行，不弹出交互审批提示',
@@ -1190,11 +1196,12 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       mc_accepted: "Accepted",
       mc_cancelled: "Cancelled",
       groupTitle: 'Deep Group', groupSubtitle: 'Legacy team · shared state & cards',
-      groupTriggerHint: 'Open Deep Group: wake local Codex / Claude Code / Antigravity or review inter-agent cards',
+      groupTriggerHint: 'Open Deep Group to wake local Codex, Claude Code, Antigravity or OpenCode, or review inter-agent cards',
       groupLocalClis: 'Local CLI members', groupInstalled: 'Installed', groupNotFound: 'Not detected', groupAppOnly: 'Desktop app only (install agy CLI)',
+      groupOpenCodeAppOnly: 'Desktop app only. Install OpenCode CLI or set its path.',
       groupAwake: 'Awake', groupWake: 'Wake', groupWaking: 'Waking…', groupSleep: 'Sleep', groupOpenChat: 'Open chat',
       groupRefreshing: 'Scanning…', groupAllMembers: 'All members',
-      groupTabCodex: 'Codex Chat', groupTabClaude: 'Claude Chat', groupTabAntigravity: 'Antigravity Chat',
+      groupTabCodex: 'Codex Chat', groupTabClaude: 'Claude Chat', groupTabAntigravity: 'Antigravity Chat', groupTabOpenCode: 'OpenCode Chat',
       groupPendingAuthTitle: 'Awaiting your approval ({count})', groupApprovalCommand: 'Run a command outside the sandbox', groupApprovalFile: 'Change files outside the sandbox', groupApprovalPermissions: 'Extra permissions', groupAuthRules: 'Session auto-delegation rules', groupRevoke: 'Revoke',
       groupRecentCards: 'Inter-agent card feed', groupSeverity: 'Severity',
       groupKindReminder: 'Reminder card', groupKindBug: 'Bug report card', groupKindHandoff: 'Handoff card', groupKindQuestion: 'Question card', groupKindDelegation: 'Task delegation', groupKindUiCard: 'Deep PTC card',
@@ -1219,6 +1226,10 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       groupPermMenuTitle: 'Permission mode',
       groupPermTriggerAria: 'Select permission mode, current: {perm}',
       groupPermDefaultTag: 'Default',
+      groupPerm_build: 'Build',
+      groupPermDesc_build: 'Use OpenCode Build mode to run tools and edit files under local permissions.',
+      groupPerm_openCodePlan: 'Plan',
+      groupPermDesc_openCodePlan: 'Use OpenCode Plan mode for analysis and planning. Local settings control tool access.',
       groupPerm_autoReview: 'Auto-review',
       groupPermDesc_autoReview: 'Automatically review and approve safe operations; gate risky or out-of-workspace actions',
       groupPerm_workspaceWrite: 'Workspace Write',
@@ -1226,6 +1237,7 @@ window.__ModuleLoader__.load({ id: 'dsh-deep-ptc-mode', factory: require => {
       groupPerm_readOnly: 'Read Only',
       groupPermDesc_readOnly: 'Read-only mode; ask before modifying files or running writes',
       groupPermUnavailable: 'No compatible permission mode',
+      groupSelectionMissing: 'Saved choices unavailable ({choices}). Select replacements before sending.',
       groupPerm_readOnlySilent: 'Read Only (no prompts)',
       groupPerm_never: 'Sandbox Silent',
       groupPermDesc_never: 'Execute inside the workspace sandbox without interactive prompts',
@@ -5345,6 +5357,10 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
   }
   const { PROJECT_COMMAND_NAME, runProjectCommand, ProjectView, ProjectInline } = createProjectCards({ React, h, tf, DecisionCard, commandError, commandCode, stripCode, projectionValue, useFormValue, useCardReceipts, cardDrafts, openTab: openConversationTab, TaskSection: props => h(TaskProjectSection, props) });
 
+  // Keep team tools, chat tabs and path settings in the same order.
+  function groupCliNames() {
+    return { codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity', opencode: 'OpenCode' };
+  }
   function createGroupStore({ React, projectionValue, CLI_IDS }) {
     const API_CLIS = '/deep-ptc/group/clis';
     const API_OPTIONS = '/deep-ptc/group/options';
@@ -5505,15 +5521,18 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
 
     // Keep probe results local to the active chat. A slow response from the previous
     // workspace must never replace the current model or permission choices.
-    function useMemberCatalog(sessionId, member, workspace, workspaceInfo) {
+    function useMemberCatalog(sessionId, member, workspace, workspaceInfo, selectedModel) {
       const [result, setResult] = React.useState({});
       const [revision, refresh] = React.useReducer(n => n + 1, 0);
       const localBlocked = workspaceInfo?.localAvailable === false;
       const key = JSON.stringify([sessionId, member, workspace, workspaceInfo?.kind ?? '', workspaceInfo?.host ?? '']);
+      // OpenCode reports effort options only for the active model. Use the persisted
+      // choice, never the catalog default, so receiving a probe cannot start another.
+      const model = member === 'opencode' ? selectedModel || '' : '';
       React.useEffect(() => {
         if (!sessionId || !member || typeof fetch !== 'function') return undefined;
         if (localBlocked) {
-          setResult({ key, revision, catalog: { available: false, error: workspaceInfo?.reason || 'Local CLI unavailable.' } });
+          setResult({ key, revision, model, catalog: { available: false, error: workspaceInfo?.reason || 'Local CLI unavailable.' } });
           return undefined;
         }
         let active = true;
@@ -5525,17 +5544,17 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
             const response = await fetch(`${API_OPTIONS}?${qs}`, controller ? { signal: controller.signal } : undefined);
             const data = await response.json();
             if (!response.ok || !data.catalog) throw new Error(data.error || response.statusText);
-            if (active) setResult({ key, revision, catalog: data.catalog });
+            if (active) setResult({ key, revision, model, catalog: data.catalog });
           } catch (error) {
-            if (active && !controller?.signal?.aborted) setResult({ key, revision, catalog: { error: error.message } });
+            if (active && !controller?.signal?.aborted) setResult({ key, revision, model, catalog: { error: error.message } });
           }
         }
         void load();
         return () => { active = false; controller?.abort?.(); };
-      }, [sessionId, member, key, revision, localBlocked, workspaceInfo?.reason]);
+      }, [sessionId, member, key, revision, model, localBlocked, workspaceInfo?.reason]);
       return {
         catalog: result.key === key ? result.catalog : undefined,
-        loadingCatalog: !localBlocked && (result.key !== key || result.revision !== revision),
+        loadingCatalog: !localBlocked && (result.key !== key || result.revision !== revision || result.model !== model),
         reloadCatalog: refresh,
       };
     }
@@ -5702,6 +5721,8 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       }
 
       const approval = card.kind === 'cli_approval';
+      // OpenCode's “always” choice can outlive this session. Delegation grants remain session-scoped.
+      const allowSession = !approval || card.from !== 'opencode';
       const pendingAuth = (card.kind === 'task_delegation' || approval) && card.status === 'pending_auth';
       React.useEffect(() => {
         if ((card.kind === 'task_delegation' || approval) && !pendingAuth) drafts.release(draftKey);
@@ -5745,8 +5766,8 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
           : null,
         pendingAuth ? h('div', { className: 'dpt-dg-actions' },
           h('button', { type: 'button', className: 'dpt-btn dpt-btn-primary', disabled: busy, onClick: () => { void decide('once'); } }, t('groupApproveOnce')),
-          h('button', { type: 'button', className: 'dpt-btn', disabled: busy, onClick: () => { void decide('session'); } },
-            approval ? t('groupApproveSimilar') : tf(t, 'groupApproveSession', { from: memberName(card.from, t), to: memberName(card.to, t) })),
+          allowSession ? h('button', { type: 'button', className: 'dpt-btn', disabled: busy, onClick: () => { void decide('session'); } },
+            approval ? t('groupApproveSimilar') : tf(t, 'groupApproveSession', { from: memberName(card.from, t), to: memberName(card.to, t) })) : null,
           h('button', { type: 'button', className: 'dpt-btn dpt-btn-danger', disabled: busy, onClick: () => { void decide('reject'); } }, t('groupReject'))) : null,
         canReply && !replyOpen ? h('div', { className: 'dpt-dg-actions' },
           h('button', { type: 'button', className: 'dpt-link', onClick: () => setReplyOpen(true) }, t('groupReplyCard'))) : null,
@@ -5791,9 +5812,16 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         const updatePos = () => {
           const rect = btnRef.current?.getBoundingClientRect?.();
           if (!rect) return;
-          const width = Math.max(240, Math.min(360, window.innerWidth - 24));
+          const width = Math.min(360, window.innerWidth - 24);
           const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.right - width));
-          setAnchor({ top: Math.round(rect.bottom + 6), left: Math.round(left), width });
+          // In the advanced controls this trigger can sit at the bottom of the screen.
+          const above = rect.top - 18;
+          const below = window.innerHeight - rect.bottom - 18;
+          const up = above > below;
+          setAnchor({ position: 'fixed', boxSizing: 'border-box', left: Math.round(left), width,
+            ...(up ? { bottom: Math.round(window.innerHeight - rect.top + 6) } : { top: Math.round(rect.bottom + 6) }),
+            maxHeight: Math.min(560, window.innerHeight * .76, Math.max(above, below)),
+          });
         };
         updatePos();
         const onDocClick = event => {
@@ -5896,9 +5924,10 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         ref: popRef,
         className: 'dpt-dg-popover',
         'data-plugin': 'dsh-deep-ptc-mode',
+        'data-dpt-group-dialog': sessionId,
         role: 'dialog',
         'aria-label': t('groupTitle'),
-        style: anchor ? { position: 'fixed', top: `${anchor.top}px`, left: `${anchor.left}px`, width: `${anchor.width}px` } : undefined,
+        style: anchor,
       },
       h('header', { className: 'dpt-dg-pop-head' },
         h('div', null,
@@ -5927,7 +5956,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
                     ? ((row.status === 'running' || row.processRunning)
                       ? (isPaused ? t('groupProcessStillRunning') : t('agentRunning'))
                       : t('groupAwake'))
-                    : row.available ? t('groupInstalled') : row.appOnly ? t('groupAppOnly')
+                    : row.available ? t('groupInstalled') : row.appOnly ? t(row.id === 'opencode' ? 'groupOpenCodeAppOnly' : 'groupAppOnly')
                       : row.source === 'probe-error' ? t('groupProbeFailed')
                       : row.source === 'invalid-path' ? t('groupInvalidPath') : t('groupNotFound')),
                 row.available && row.path ? h('span', { className: 'dpt-dg-cli-meta', title: row.path }, `${t('groupDetectedSource')}: ${row.source || 'path'}`) : null)),
@@ -5976,9 +6005,10 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
 
     return { DeepGroupHeaderButton };
   }
+
   // Browser control surface. Authority and evaluation always live in the host.
   function createSystemPanel({ React, h, tf, useRunner, opId, nameOf, drafts }) {
-    const builtins = ['codex','claude','antigravity','dsh'];
+    const builtins = [...Object.keys(groupCliNames()), 'dsh'];
     const marker = (t, key) => t('gs_' + key) || key;
     function expression(expr, t) {
       const [key, arg] = Object.entries(expr ?? {})[0] ?? [];
@@ -6414,7 +6444,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       const [receipt, setReceipt] = React.useState('');
       const repos = team.repos ?? [];
       const members = team.members ?? [];
-      const ids = [...new Set(['codex', 'claude', 'antigravity', ...members.filter(m => m.paired && !m.revoked).map(m => m.id)])];
+      const ids = [...new Set([...Object.keys(groupCliNames()), ...members.filter(m => m.paired && !m.revoked).map(m => m.id)])];
       const lease = members.find(m => m.id === member)?.lease;
       const send = async op => {
         setReceipt('');
@@ -6647,22 +6677,20 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
   }
 
   // Deep Group web UI:
-  //   - DeepGroupHeaderButton: top header button (beside DSH's official agent team control) that opens
-  //     a popover showing locally detected CLIs (Codex, Claude Code, Antigravity), waking/sleeping
-  //     them, reviewing/approving cross-agent task delegation cards, and viewing recent group cards.
-  //   - GroupChatView: dedicated conversation view tab (`Codex 对话`, `Claude 对话`, `Antigravity 对话`)
-  //     next to 对话 / 轨迹 / 统计 / 特点卡片, letting the user chat directly with each awakened CLI
-  //     while displaying live streamed replies, tool badges, and inline Deep Group cards.
+  //   - DeepGroupHeaderButton: manage detected CLIs and review cross-agent cards.
+  //   - GroupChatView: chat with an awakened CLI, including live replies and inline cards.
 
   function createGroupUi({ React, h, ReactDOM, tf, projectionValue, useFeatures, openTab, drafts = createCardDrafts({ React }) }) {
     const GROUP_COMMAND = 'deep-ptc-group';
-    const CLI_IDS = ['codex', 'claude', 'antigravity'];
-    const DEFAULT_PERMISSION_ID = { codex: 'auto-review', claude: 'auto', antigravity: 'auto' };
+    const cliNames = groupCliNames();
+    const CLI_IDS = Object.keys(cliNames);
+    const DEFAULT_PERMISSION_ID = { codex: 'auto-review', claude: 'auto', antigravity: 'auto', opencode: 'plan' };
 
-    const MEMBER_TAB_KEY = { codex: 'groupTabCodex', claude: 'groupTabClaude', antigravity: 'groupTabAntigravity' };
-    const MEMBER_NAME = { dsh: 'Deep PTC (DSH)', codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity', user: 'You', all: 'All' };
+    const MEMBER_TAB_KEY = { codex: 'groupTabCodex', claude: 'groupTabClaude', antigravity: 'groupTabAntigravity', opencode: 'groupTabOpenCode' };
+    const MEMBER_NAME = { dsh: 'Deep PTC (DSH)', ...cliNames, user: 'You', all: 'All' };
 
     const PERMISSION_LABEL_KEYS = {
+      build: 'groupPerm_build',
       'auto-review': 'groupPerm_autoReview',
       auto: 'groupPerm_autoReview',
       'workspace-write': 'groupPerm_workspaceWrite',
@@ -6679,6 +6707,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
     };
 
     const PERMISSION_DESC_KEYS = {
+      build: 'groupPermDesc_build',
       'auto-review': 'groupPermDesc_autoReview',
       auto: 'groupPermDesc_autoReview',
       'workspace-write': 'groupPermDesc_workspaceWrite',
@@ -6724,32 +6753,37 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       return parts.at(-1) || trimmed;
     }
 
-    function permissionLabelOf(option, t) {
+    function permissionLabelOf(option, t, member) {
       if (!option) return t('groupPerm_autoReview');
+      if (member === 'opencode' && option.id === 'plan') return t('groupPerm_openCodePlan');
       const key = PERMISSION_LABEL_KEYS[option.id];
       return key ? t(key) : (option.name || option.id);
     }
 
-    function permissionDescOf(option, t) {
+    function permissionDescOf(option, t, member) {
       if (!option) return '';
+      if (member === 'opencode' && option.id === 'plan') return t('groupPermDesc_openCodePlan');
       const key = PERMISSION_DESC_KEYS[option.id];
       return key ? t(key) : (option.description || '');
     }
 
     function resolveUiSettings(member, memberState, catalog, t) {
       const models = Array.isArray(catalog?.models) ? catalog.models : [];
+      const strict = member === 'opencode';
+      const unavailable = strict && (!models.length || !catalog?.permissions?.length || catalog.available === false);
       const defPerm = (typeof catalog?.defaultPermission === 'string' && catalog.defaultPermission)
         ? catalog.defaultPermission
         : (DEFAULT_PERMISSION_ID[member] ?? 'auto');
-      const permissions = catalog?.permissionBlocked
+      const permissions = catalog?.permissionBlocked || unavailable
         ? [{ id: '', name: t('groupPermUnavailable') }]
         : Array.isArray(catalog?.permissions) && catalog.permissions.length
         ? catalog.permissions
-        : [{ id: defPerm, name: t('groupPerm_autoReview'), description: t('groupPermDesc_autoReview'), isAutoReview: true }];
+        : [{ id: defPerm }];
 
-      const modelEntry = models.find(item => item.id === memberState.model)
-        ?? models.find(item => item.id === catalog?.defaultModel)
-        ?? models[0];
+      // Never silently move a saved OpenCode session to a different provider or from Plan to Build.
+      const savedModel = models.find(item => item.id === memberState.model);
+      const missingModel = strict && !!memberState.model && !savedModel;
+      const modelEntry = missingModel ? undefined : savedModel ?? models.find(item => item.id === catalog?.defaultModel) ?? models[0];
       const model = modelEntry?.id || memberState.model || catalog?.defaultModel || '';
       const efforts = modelEntry?.efforts ?? [];
       const effortEntry = efforts.find(item => item.id === memberState.effort)
@@ -6757,12 +6791,14 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         ?? efforts.find(item => item.id === catalog?.defaultEffort)
         ?? efforts[0];
       const effort = effortEntry?.id || (modelEntry ? '' : memberState.effort || catalog?.defaultEffort || '');
-      const permissionEntry = permissions.find(item => item.id === memberState.permission)
-        ?? permissions.find(item => item.id === defPerm)
-        ?? permissions[0];
+      const savedPermission = permissions.find(item => item.id === memberState.permission);
+      const missingPermission = strict && !!memberState.permission && !savedPermission;
+      const permissionEntry = missingPermission ? { id: memberState.permission }
+        : savedPermission ?? permissions.find(item => item.id === defPerm) ?? permissions[0];
       const permission = permissionEntry.id;
 
       return {
+        unavailable, missingModel, missingPermission,
         models,
         model,
         modelEntry,
@@ -6772,13 +6808,14 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         effortEntry,
         effortLabel: effortEntry?.name || effort || '',
         permissions,
+        defaultPermission: defPerm,
         permission,
         permissionEntry,
-        permissionLabel: catalog?.permissionBlocked ? t('groupPermUnavailable') : permissionLabelOf(permissionEntry, t),
+        permissionLabel: catalog?.permissionBlocked && !missingPermission ? t('groupPermUnavailable') : permissionLabelOf(permissionEntry, t, member),
       };
     }
 
-    // Dedicated chat view for an awakened CLI (`Codex 对话`, `Claude 对话`, `Antigravity 对话`).
+    // Dedicated chat view for an awakened CLI.
     function GroupChatView({ member, sessionId, useProjection, t, taskDock }) {
       const { state } = useGroupState(sessionId, useProjection);
       return h(MemberConversation, { key: JSON.stringify([sessionId, member, state.contextEpoch ?? 0, state.members?.[member]?.generation]),
@@ -6791,6 +6828,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       const [sending, setSending] = React.useState(false);
       const [approvedVersion, continueTask] = React.useState(null);
       const [configuring, setConfiguring] = React.useState(false);
+      const [partial, setPartial] = React.useState(null);
       const [error, setError] = React.useState('');
       const composeKey = drafts.key(sessionId, 'group-compose', ...thread);
       const posting = drafts.usePending(composeKey);
@@ -6809,8 +6847,13 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       const wsInfo = state.workspaceInfo;
       const localBlocked = wsInfo?.localAvailable === false;
       const isPaused = state.execution?.state === 'paused' || state.execution?.state === 'unavailable';
-      const { catalog, loadingCatalog, reloadCatalog } = useMemberCatalog(sessionId, member, state.workspace, wsInfo);
       const memberState = state.members?.[member] ?? { id: member, awake: false, status: 'sleeping' };
+      const { catalog, loadingCatalog, reloadCatalog } = useMemberCatalog(sessionId, member, state.workspace, wsInfo, memberState.model);
+      const pending = partial && partial.catalog === catalog && partial.model === memberState.model && partial.permission === memberState.permission
+        ? partial.patch : null;
+      const uiSettings = resolveUiSettings(member, pending ? { ...memberState, ...pending } : memberState, catalog, t);
+      const settingsDisabled = configuring || loadingCatalog || uiSettings.unavailable || catalog?.permissionBlocked === true;
+      const missing = [uiSettings.missingModel && uiSettings.model, uiSettings.missingPermission && uiSettings.permissionLabel].filter(Boolean);
       const mcp = member === 'codex' ? memberState.mcpStatus : undefined;
       const mcpLabel = { starting: 'groupMcpStarting', ready: 'groupMcpSynced', failed: 'groupMcpFailed',
         denied: 'groupMcpDenied', callFailed: 'groupMcpCallFailed' }[mcp];
@@ -6821,8 +6864,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       const steering = member === 'codex' && Boolean(stream?.id);
       const activeVersion = state.team?.task?.status === 'confirmed' && state.team?.execution?.state === 'ready' ? state.team.task.version : null;
       React.useEffect(() => { continueTask(null); }, [sessionId, member, activeVersion]);
-      const canSend = !localBlocked && !sending && !isPaused && (steering || (!running && !configuring && !loadingCatalog && !catalog?.permissionBlocked));
-      const uiSettings = resolveUiSettings(member, memberState, catalog, t);
+      const canSend = !localBlocked && !sending && !isPaused && (steering || (!running && !settingsDisabled && !missing.length));
       const workspacePath = typeof state.workspace === 'string' ? state.workspace : '';
       const workspaceName = workspaceFolderName(workspacePath);
 
@@ -6863,7 +6905,15 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       }, [openMenu]);
 
       async function applyConfig(patch, closeAfter = true) {
+        if (settingsDisabled) return;
         setError('');
+        // If both choices expired, collect both explicit replacements before saving either.
+        const needsModel = uiSettings.missingModel && !patch.model;
+        if (needsModel || (uiSettings.missingPermission && !patch.permission)) {
+          setPartial({ catalog, model: memberState.model, permission: memberState.permission, patch: { ...pending, ...patch } });
+          setOpenMenu(needsModel ? 'model' : 'perm');
+          return;
+        }
         setConfiguring(true);
         try {
           await postAction(sessionId, {
@@ -6873,6 +6923,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
             effort: patch.effort ?? uiSettings.effort,
             permission: patch.permission ?? uiSettings.permission,
           });
+          setPartial(null);
           if (closeAfter) setOpenMenu('');
         } catch (err) {
           setError(String(err?.message ?? err));
@@ -6974,13 +7025,13 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       },
       h('div', { className: 'dpt-dg-menu-head' },
         h('span', null, t('groupPermMenuTitle')),
-        h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog, onClick: () => { void reloadCatalog(); } },
+        h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog || configuring, onClick: () => { void reloadCatalog(); } },
           loadingCatalog ? t('groupRefreshing') : t('projectRefresh'))),
       h('div', { className: 'dpt-dg-menu-list' },
         ...uiSettings.permissions.map(opt => {
           const checked = opt.id === uiSettings.permission;
-          const label = permissionLabelOf(opt, t);
-          const desc = permissionDescOf(opt, t);
+          const label = permissionLabelOf(opt, t, member);
+          const desc = permissionDescOf(opt, t, member);
           return h('button', {
             key: opt.id,
             type: 'button',
@@ -6988,13 +7039,13 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
             'aria-checked': checked,
             className: 'dpt-dg-menu-opt',
             'data-danger': opt.dangerous ? '' : undefined,
-            disabled: configuring || catalog?.permissionBlocked,
+            disabled: settingsDisabled,
             onClick: () => { void applyConfig({ permission: opt.id }, true); },
           },
           h('span', { className: 'dpt-dg-menu-opt-body' },
             h('span', { className: 'dpt-dg-menu-opt-title' },
               h('span', null, label),
-              opt.isAutoReview ? h('span', { className: 'dpt-dg-pill' }, t('groupPermDefaultTag')) : null),
+              opt.id === uiSettings.defaultPermission ? h('span', { className: 'dpt-dg-pill' }, t('groupPermDefaultTag')) : null),
             desc ? h('span', { className: 'dpt-dg-menu-opt-desc' }, desc) : null),
           h('span', { className: 'dpt-dg-menu-check' }, checked ? '✓' : ''));
         }))) : null;
@@ -7010,7 +7061,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       },
       h('div', { className: 'dpt-dg-menu-head' },
         h('span', null, t('groupModelMenuTitle')),
-        h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog, onClick: () => { void reloadCatalog(); } },
+        h('button', { type: 'button', className: 'dpt-link', disabled: loadingCatalog || configuring, onClick: () => { void reloadCatalog(); } },
           loadingCatalog ? t('groupRefreshing') : t('projectRefresh'))),
       h('div', { className: 'dpt-dg-menu-sec' }, t('groupModelSection')),
       uiSettings.models.length > 0
@@ -7026,10 +7077,10 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
               role: 'menuitemradio',
               'aria-checked': checked,
               className: 'dpt-dg-menu-opt',
-              disabled: configuring || catalog?.permissionBlocked,
+              disabled: settingsDisabled,
               onClick: () => {
                 const hasEfforts = Array.isArray(item.efforts) && item.efforts.length > 0;
-                void applyConfig({ model: item.id, effort: nextEffort }, !hasEfforts);
+                void applyConfig({ model: item.id, effort: nextEffort }, !hasEfforts && item.effortsKnown !== false);
               },
             },
             h('span', { className: 'dpt-dg-menu-opt-body' },
@@ -7051,11 +7102,11 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
                 'aria-checked': checked,
                 className: 'dpt-dg-effort-pill',
                 title: eff.description || eff.name,
-                disabled: configuring || catalog?.permissionBlocked,
+                disabled: settingsDisabled,
                 onClick: () => { void applyConfig({ model: uiSettings.model, effort: eff.id }, true); },
               }, eff.name);
             }))
-          : h('div', { className: 'dpt-dg-menu-note' }, t('groupNoEffort')))) : null;
+          : h('div', { className: 'dpt-dg-menu-note' }, t(loadingCatalog ? 'groupModelLoading' : 'groupNoEffort')))) : null;
 
       return h('div', { className: 'dpt-dg-chat', 'data-dpt-group-chat': member },
         h('header', { className: 'dpt-dg-chat-head' },
@@ -7139,6 +7190,9 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         error || memberState.lastError
           ? h('div', { className: 'dpt-dg-error', role: 'alert' }, error || memberState.lastError)
           : null,
+        !localBlocked && !loadingCatalog && (uiSettings.unavailable || missing.length)
+          ? h('div', { className: 'dpt-dg-banner', role: 'status' }, uiSettings.unavailable
+            ? t('mcFailed') : tf(t, 'groupSelectionMissing', { choices: missing.join(' · ') })) : null,
 
         h('div', { className: 'dpt-dg-composer-wrap' },
           h(ApprovalTray, { key:sessionId,sessionId,team:state.team,t }),
@@ -7172,7 +7226,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
                     'aria-haspopup': 'menu',
                     'aria-expanded': openMenu === 'perm',
                     'aria-label': tf(t, 'groupPermTriggerAria', { perm: uiSettings.permissionLabel }),
-                    title: permissionDescOf(uiSettings.permissionEntry, t) || uiSettings.permissionLabel,
+                    title: permissionDescOf(uiSettings.permissionEntry, t, member) || uiSettings.permissionLabel,
                     onClick: () => setOpenMenu(cur => cur === 'perm' ? '' : 'perm'),
                   },
                   h(ShieldIcon, null),
@@ -8507,7 +8561,9 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
             e.key === 'Escape' ||
             (e.type === 'pointerdown' &&
               !ref.current?.contains(e.target) &&
-              !e.target.closest?.('[data-dpt-model-dialog]'))
+              !e.target.closest?.('[data-dpt-model-dialog]') &&
+              // The nested team menu is a portal on the document body.
+              e.target.closest?.('[data-dpt-group-dialog]')?.dataset.dptGroupDialog !== sessionId)
           )
             setOpen(false);
         };
@@ -9466,6 +9522,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
   }
   const { PLACEMENTS, LOCATIONS, PANEL, usePanel, useCompactComposer, resolvePlacement, DockHost, ToolbarHost, SessionPanelSection, SidebarPanel, TabHost, TabTitle } = createPanelHost({ React, h, ReactDOM, HOST, PLUGIN, Boundary, SESSIONS, appearancePlugin, envLabel, useSettingsForm, projectionValue, BETTER_TAB, BETTER, TAB_KIND, readStored, writeStored, subagentRows, DeepPtcPanel });
 
+
   // Settings → Deep PTC: the plugin manager card and four modules (basic, skills,
   // cards, Deep Group) with their sections: environment card, notices, appearance, capsule and panel placement,
   // diagnostics, the skill list and the card switches.
@@ -9799,11 +9856,13 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
 
     // Deep Group custom CLI paths: the persisted, highest-priority override for arbitrary install locations.
     // Owns its own draft and save so a rejected write never hides the rest of the settings page.
+    const cliNames = groupCliNames();
+    const cliPaths = (stored = {}) => Object.fromEntries(Object.keys(cliNames).map(id => [id, stored[id] ?? '']));
     function GroupCliPathsSection({ form, t }) {
       const subscribe = React.useCallback(listener => form.subscribe(listener), [form]);
       const read = React.useCallback(() => form.getSnapshot(), [form]);
       const state = React.useSyncExternalStore(subscribe, read, read);
-      const [draft, setDraft] = React.useState({ codex: '', claude: '', antigravity: '' });
+      const [draft, setDraft] = React.useState(cliPaths);
       const [saving, setSaving] = React.useState(false);
       const [message, setMessage] = React.useState('');
       const [failed, setFailed] = React.useState(false);
@@ -9811,8 +9870,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       const revision = React.useRef();
       React.useEffect(() => {
         if (!state.value || dirty.current) return;
-        const stored = state.value.groupCliPaths ?? {};
-        setDraft({ codex: stored.codex ?? '', claude: stored.claude ?? '', antigravity: stored.antigravity ?? '' });
+        setDraft(cliPaths(state.value.groupCliPaths ?? {}));
         revision.current = state.revision;
       }, [state.value, state.revision]);
       if (state.status !== 'ready') return null;
@@ -9823,7 +9881,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         event.preventDefault();
         setSaving(true); setMessage(''); setFailed(false);
         try {
-          const value = { codex: draft.codex.trim(), claude: draft.claude.trim(), antigravity: draft.antigravity.trim() };
+          const value = Object.fromEntries(Object.entries(draft).map(([id, path]) => [id, path.trim()]));
           const ok = await form.mutate([{ op: 'set', path: ['groupCliPaths'], value }], revision.current);
           if (!ok) throw new Error('Configuration was rejected');
           dirty.current = false;
@@ -9842,7 +9900,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
         h('h3', null, t('groupCliPathsTitle')),
         h('p', { className: 'dpt-side-note' }, t('groupCliPathsHint')),
         h('form', { onSubmit: save, style: { display: 'grid', gap: '8px', maxWidth: '600px' } },
-          field('codex', 'Codex'), field('claude', 'Claude Code'), field('antigravity', 'Antigravity'),
+          ...Object.entries(cliNames).map(([id, label]) => field(id, label)),
           !state.writable ? h('p', { role: 'status' }, t('readOnly')) : null,
           message ? h('p', { role: failed ? 'alert' : 'status' }, t(message === 'saved' ? 'groupCliPathsSaved' : 'groupCliPathsFailed')) : null,
           h('button', { type: 'submit', disabled, style: { justifySelf: 'start', padding: '7px 16px' } }, t(saving ? 'saving' : 'groupCliPathsSave'))));
@@ -9858,7 +9916,7 @@ ${DARK} .dpt-gs-card{background:var(--dsw-static-neutral-850,#1a1f29);color:var(
       const [message, report] = React.useState('');
       if (state.status !== 'ready') return null;
       const value = draft?.rows ?? state.value.groupRatings ?? [];
-      const members = { dsh: 'DSH', codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity' };
+      const members = { dsh: 'DSH', ...cliNames };
       const external = value.map(r => r.member).filter(id => /^x-[a-z0-9][a-z0-9-]{1,30}$/.test(id));
       const locked = busy || !state.writable;
       const change = rows => { report(''); edit({ rows, revision: draft?.revision ?? state.revision }); };

@@ -19,7 +19,7 @@ export function createGroupCards({
   syncWorkspaceContext = async () => ({ changed: false, epoch: 0 }),
   epochOf = () => 0,
 }) {
-  // Codex approval requests waiting for the user, by card id: `{ sessionId, member, epoch, workspaceKey, resolve }`.
+  // CLI approval requests waiting for the user, by card id: `{ sessionId, member, epoch, workspaceKey, resolve }`.
   const pendingApprovals = new Map();
 
   async function postMainLedgerCard(session, cardBody) {
@@ -406,11 +406,15 @@ export function createGroupCards({
       if (entry.sessionId !== session.id || (member !== undefined && entry.member !== member)) continue;
       pendingApprovals.delete(cardId);
       entry.resolve('cancel');
-      void Promise.resolve().then(() => store.append(session, groupRecords.updateCard(cardId, { status: 'cancelled' }))).catch(() => {});
+      void Promise.resolve().then(() => store.append(session, groupRecords.updateCard(cardId, { status: 'cancelled' })))
+        .then(() => { if (!isDisposed()) emit(session.id, { type: 'state', snapshot: snapshotOf(session.id) }); })
+        .catch(() => {});
     }
   }
 
   async function decideApproval(session, card, decision) {
+    if (card.from === 'opencode' && decision === 'session')
+      throw new Error('OpenCode 仅支持单次批准或拒绝。 / Choose once or reject.');
     const entry = pendingApprovals.get(card.id);
     const currentEpoch = epochOf(session);
     const currentWs = workspaceInfoOf(session).key;

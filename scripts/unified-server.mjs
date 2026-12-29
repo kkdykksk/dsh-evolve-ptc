@@ -19,7 +19,7 @@ export function adaptServer(path, text) {
   };
   const literal = /(['"\x60])deep-ptc\1/g;
   // The ACP handshake advertises its protocol client, not a DSH preset.
-  const protocol = file === 'lib/native/antigravity-acp.mjs';
+  const protocol = file === 'lib/group/acp-client.mjs';
   const expected = protocol ? 1 : presets[file] ?? 0;
   if ((text.match(literal) ?? []).length !== expected) {
     throw new Error('Review preset identity references in ' + file);

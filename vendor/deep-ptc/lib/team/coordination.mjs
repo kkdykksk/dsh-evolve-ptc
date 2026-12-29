@@ -1,6 +1,7 @@
 // Shared by the web panel, DSH and both kinds of MCP client. Authority comes from
 // a credential and the latest session projection, never from text in a message.
 import { currentAcceptance, validBrief } from '../group-system/rules.mjs';
+import { ALL_MEMBER_IDS } from './members.mjs';
 export const sourceOf = id => id === 'user' ? { kind: 'user', id } : { kind: 'agent', id };
 const compact = value => typeof value === 'string' ? value.trim().slice(0, 240) : '';
 const score = n => Number.isInteger(n) && n >= 1 && n <= 5 ? n : undefined;
@@ -9,7 +10,7 @@ export function profilesFor(rows, state) {
   const result = {};
   for (const row of Array.isArray(rows) ? rows.slice(0, 80) : []) {
     const id = row?.member;
-    if (!['dsh', 'codex', 'claude', 'antigravity'].includes(id) &&
+    if (!ALL_MEMBER_IDS.includes(id) &&
         !(typeof id === 'string' && /^x-[a-z0-9-]+$/.test(id) && state.members[id]?.pairing && !state.members[id].pairing.revokedAt)) continue;
     const skills = {};
     for (const skill of Array.isArray(row.skills) ? row.skills.slice(0, 10) : []) {

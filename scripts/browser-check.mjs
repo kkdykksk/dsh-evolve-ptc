@@ -174,6 +174,17 @@ async function exercise(lang, width, theme) {
     await alert.getByRole('button').click();
     assert.equal(await page.inputValue(field), current);
   }
+  // A conflict reload must preserve every provider in the current directory.
+  const openCode = page.locator('#dpt-group-path-opencode');
+  await openCode.fill('C:/Apps/OpenCode');
+  await area('groupCliPaths').locator('button[type=submit]').click();
+  const paths = await page.evaluate(() => window.preview.form.getSnapshot().value.groupCliPaths);
+  assert.equal(paths.opencode, 'C:/Apps/OpenCode');
+  assert.equal(paths.codex, 'remote');
+  await openCode.fill('draft');
+  await page.evaluate(() => window.preview.write({}));
+  await area('groupCliPaths').getByRole('alert').getByRole('button').click();
+  assert.equal(await openCode.inputValue(), 'C:/Apps/OpenCode');
   const ratings = area('groupRatings');
   const score = ratings.locator('fieldset select').first();
   await score.selectOption('5');

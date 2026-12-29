@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolveHost } from '../core/host.mjs';
+import { ALL_MEMBER_IDS } from './members.mjs';
 
 // Only short-lived, normalized figures. Raw account responses never enter the team log.
 const MAX_AGE = 15 * 60_000;
@@ -39,7 +40,7 @@ export async function deepSeekQuota(ctx, version) {
 }
 
 export function rosterOf(state, cli, presence, quotas, now) {
-  const ids = ['dsh','codex','claude','antigravity', ...Object.values(state.members).filter(m => m.pairing).map(m => m.id)];
+  const ids = [...ALL_MEMBER_IDS, ...Object.values(state.members).filter(m => m.pairing).map(m => m.id)];
   return ids.map(id => {
     const paired = state.members[id]?.pairing;
     const awake = id === 'dsh' || (paired ? !paired.revokedAt && !!presence[id]?.online : cli?.[id]?.awake === true);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Standalone zero-dependency stdio MCP Server for Deep Group.
 //
-// Mounted automatically when Deep Group wakes Codex, Claude Code, or Antigravity so external CLIs
+// Mounted automatically when Deep Group wakes a local CLI so external agents
 // can natively read Deep PTC state, post Deep PTC UI cards, send structured inter-agent cards
 // (reminder, bug_report, handoff, question), and request user-authorized task delegation.
 //
@@ -9,10 +9,11 @@
 //   DEEP_GROUP_URL      http://127.0.0.1:<port>
 //   DEEP_GROUP_TOKEN    per-process bearer token
 //   DEEP_GROUP_SESSION  active Deep PTC session id
-//   DEEP_GROUP_MEMBER   codex | claude | antigravity
+//   DEEP_GROUP_MEMBER   built-in CLI member id
 
 import { pathToFileURL } from 'node:url';
 import { readPairing } from '../team/team-files.mjs';
+import { ALL_MEMBER_IDS } from '../team/members.mjs';
 import { hint } from '../group-system/guide.mjs';
 
 const PROTOCOL_VERSION = '2024-11-05';
@@ -55,7 +56,7 @@ export const MCP_TOOLS = Object.freeze([
       additionalProperties: false,
       required: ['to', 'kind', 'title'],
       properties: {
-        to: { type: 'string', enum: ['dsh', 'codex', 'claude', 'antigravity', 'all'] },
+        to: { type: 'string', enum: [...ALL_MEMBER_IDS, 'all'] },
         kind: { type: 'string', enum: ['reminder', 'bug_report', 'handoff', 'question'] },
         title: { type: 'string' },
         summary: { type: 'string', description: 'Detailed context or message body.' },
@@ -68,13 +69,13 @@ export const MCP_TOOLS = Object.freeze([
   },
   {
     name: 'deep_group_delegate_task',
-    description: 'Request to assign a structured task card to another agent (dsh, codex, claude, antigravity). Requires user authorization via an interactive Deep PTC card unless the user already authorized this pair for the session.',
+    description: `Request to assign a structured task card to another agent (${ALL_MEMBER_IDS.join(', ')}). Requires user authorization via an interactive Deep PTC card unless the user already authorized this pair for the session.`,
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       required: ['to', 'title', 'goals'],
       properties: {
-        to: { type: 'string', enum: ['dsh', 'codex', 'claude', 'antigravity'] },
+        to: { type: 'string', enum: ALL_MEMBER_IDS },
         title: { type: 'string', description: 'Short task title.' },
         goals: { type: 'array', items: { type: 'string' }, description: 'Concrete goals for the target agent.' },
         constraints: { type: 'array', items: { type: 'string' }, description: 'Constraints or boundaries.' },

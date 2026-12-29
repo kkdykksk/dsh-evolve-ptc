@@ -1,9 +1,10 @@
 // Deep Group runtime manager: coordinates local CLI runners, live streaming over SSE, incremental
 // Deep PTC state injection, card-based inter-agent communication, and user-authorized task
-// delegation across DSH and awakened external CLIs (Codex, Claude Code, Antigravity).
+// delegation across DSH and awakened external CLIs.
 
 import { randomUUID } from 'node:crypto';
 import { cardsFor, grantsFor } from '../group-system/cards.mjs';
+import { digest } from '../group-system/rules.mjs';
 import { memberInput } from '../group-system/inputs.mjs';
 import { createGroupCards } from './group-cards.mjs';
 import { workGate, sourceOf } from '../team/coordination.mjs';
@@ -277,7 +278,8 @@ export function createGroupManager({
   async function loadCatalog(member, { session, refresh = false, signal } = {}) {
     assertAuthorized(session);
     await syncWorkspaceContext(session);
-    return rawLoadCatalog(member, { session, refresh, signal });
+    const model = member === 'opencode' ? readState(session).members?.[member]?.model : undefined;
+    return rawLoadCatalog(member, { session, refresh, signal, model });
   }
 
   async function ensureBridge() {
@@ -359,7 +361,11 @@ export function createGroupManager({
     const lease = memberWorkspaceOf(session, member);
     if (lease?.missing) throw new Error(`${memberLabel(member)}'s bound worktree no longer exists. Bind another worktree or clear the binding in Team progress.`);
     const cwd = lease?.cwd || ws.cwd;
-    const memberKey = lease?.key ?? '';
+    // An OpenCode session and MCP credential belong to the executable that created them.
+    const selected = member === 'opencode' ? await cliRow(member, { signal }) : undefined;
+    signal.throwIfAborted();
+    if (member === 'opencode' && !selected?.available) throw new Error('OpenCode CLI unavailable.');
+    const memberKey = selected ? digest([lease?.key ?? '', selected.path]) : lease?.key ?? '';
     const map = sessionRunners(session.id);
     const existing = map.get(member);
     if (existing && (existing._memberKey ?? '') !== memberKey) {
@@ -371,12 +377,13 @@ export function createGroupManager({
     }
     // The native thread belongs to the binding it was started under; a new binding starts a new one.
     if ((readState(session).members?.[member]?.memberKey ?? '') !== memberKey && readState(session).members?.[member]) {
-      await store.append(session, { v: 1, op: 'member_context', member, key: memberKey, at: Date.now() });
+      await store.append(session, { v: 1, op: 'member_context', member, key: memberKey,
+        ...(selected ? { cliPath: selected.path } : {}), at: Date.now() });
     }
     if (map.get(member) === existing && existing && (!existing.cwd || existing.cwd === cwd) && (existing._workspaceKey === undefined || existing._workspaceKey === ws.key)) {
       return existing;
     }
-    const cli = await cliRow(member, { signal });
+    const cli = selected ?? await cliRow(member, { signal });
     if (!cli || !cli.available) {
       throw new Error(cli?.note || `${memberLabel(member)} CLI was not found on this machine.`);
     }
@@ -459,7 +466,7 @@ export function createGroupManager({
   }
 
   /** Throws when a message cannot be sent now; synchronous, so the send route can answer with it. */
-  function checkSend(session, member, text) {
+  function checkSend(session, member, text, settings) {
     assertAuthorized(session);
     if (assignmentOf(session)?.paused) throw new Error('Execution paused or unavailable. / 执行暂停或暂不可用。');
     if (!CLI_MEMBER_IDS.includes(member)) throw new Error(`Unknown CLI member: ${member}`);
@@ -467,6 +474,7 @@ export function createGroupManager({
     if (catalogOf(session, member)?.permissionBlocked) {
       throw new Error('No compatible permission mode. / 当前限制下没有可用的权限模式。');
     }
+    if (member === 'opencode') memberSettings(session, member, settings);
     if (!String(text ?? '').trim()) throw new Error('Message text is empty.');
     if (isTurnActive(session.id, member)) throw new Error(`${memberLabel(member)} is already running a turn. Wait or stop it first.`);
   }
@@ -496,7 +504,7 @@ export function createGroupManager({
 
   async function sendToCli(session, member, text, options = {}) {
     requireLegacyDelegation(session,options.role);
-    checkSend(session, member, text);
+    checkSend(session, member, text, options.settings);
     // Taken before the first await, so two sends at once cannot both start a turn.
     const key = turnKey(session.id, member);
     const controller = new AbortController();
@@ -526,10 +534,7 @@ export function createGroupManager({
     }
   }
 
-  async function configureMember(session, member, patch = {}) {
-    assertAuthorized(session);
-    if (!CLI_MEMBER_IDS.includes(member)) throw new Error(`Unknown CLI member: ${member}`);
-    await syncWorkspaceContext(session);
+  function memberSettings(session, member, patch = {}) {
     const current = readState(session).members?.[member] ?? {};
     const merged = {
       ...current,
@@ -537,7 +542,15 @@ export function createGroupManager({
       ...(typeof patch.effort === 'string' ? { effort: patch.effort.trim() } : {}),
       ...(typeof patch.permission === 'string' ? { permission: patch.permission.trim() } : {}),
     };
-    const resolved = resolveEffectiveSettings(member, merged, catalogOf(session, member));
+    return resolveEffectiveSettings(member, merged, catalogOf(session, member));
+  }
+
+  async function configureMember(session, member, patch = {}) {
+    assertAuthorized(session);
+    if (!CLI_MEMBER_IDS.includes(member)) throw new Error(`Unknown CLI member: ${member}`);
+    await syncWorkspaceContext(session);
+    const current = readState(session).members?.[member] ?? {};
+    const resolved = memberSettings(session, member, patch);
     if (Object.keys(resolved).every(key => current[key] === resolved[key])) return snapshotOf(session.id);
     await store.append(session, groupRecords.memberState(member, resolved));
     runners.get(session.id)?.get(member)?.configure?.(resolved);
@@ -710,6 +723,7 @@ export function createGroupManager({
       emit(session.id, { type: 'state', snapshot: snapshotOf(session.id) });
       throw error;
     } finally {
+      if (member === 'opencode') cancelApprovals(session, member);
       if (member === 'codex' && onTurnReady) {
         if (steering.get(key)?.id === streamId) steering.delete(key);
         signal.removeEventListener('abort', releaseSteering);

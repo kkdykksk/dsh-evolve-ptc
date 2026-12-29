@@ -1,9 +1,11 @@
+import { ALL_MEMBER_IDS } from '../team/members.mjs';
+
 // The longer contract is available on demand rather than repeated in every member input.
 export const hint = 'Group System: read team op=system.guide for plans and personal checkpoints. Only the appointed Leader coordinates. Preserve quota for difficult work and verification. Register waits, end your turn and let the host resume you. Do not poll progress, sleep-loop or use priority to start another member.';
 
 export function guide(state, actor, env) {
   const leader = state.leader === actor.id;
-  const builtIn = ['dsh','codex','claude','antigravity'].includes(actor.id);
+  const builtIn = ALL_MEMBER_IDS.includes(actor.id);
   const stamp = { leaderRev:state.leaderRev, taskVersion:env.task?.version, expectRev:state.system?.plan?.rev ?? 0 };
   return {
     current: stamp, viewer:actor.id, leader:state.leader,

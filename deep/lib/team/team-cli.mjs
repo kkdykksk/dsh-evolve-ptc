@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Restricted local helper for an independently started agent (Claude Code, Codex, Antigravity, a
-// script) that the user paired with a Deep Group team. It reads the pairing file on every call, so a
+// Restricted local helper for an independently started agent or script
+// that the user paired with a Deep Group team. It reads the pairing file on every call, so a
 // restarted host is found again; it keeps its cursor next to the pairing file, so a reconnect resumes
 // where it left off. It only talks to the loopback team endpoint; it never runs Git or a model.
 //

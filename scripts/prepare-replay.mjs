@@ -11,7 +11,7 @@ for (const file of readdirSync('test').filter(file => file.endsWith('.test.mjs')
     .replaceAll('settings.section.icon#deep-ptc', 'settings.section.icon#evolve-ptc')
     .replaceAll('deep-ptc-settings', 'evolve-ptc-settings')
     .replaceAll('Deep PTC session', 'Evolve PTC session')
-    .replace(/dsh-deep-ptc-mode\/(terminal|executor|guard|jobs-tool|project-tool|question-tool|task-tool|skill-manager|environment|tool-overrides|ask-user|tool-compatibility|creative-tool|lab|bundled-skills)\b/g, 'dsh-evolve-ptc/deep/$1');
+    .replace(/dsh-deep-ptc-mode\/(terminal|executor|guard|jobs-tool|project-tool|question-tool|task-tool|skill-manager|environment|tool-overrides|ask-user|tool-compatibility|creative-tool|lab|bundled-skills|ptc-root)\b/g, 'dsh-evolve-ptc/deep/$1');
   if (file === 'panel-ui.test.mjs') {
     // The upstream sidebar kind and stored guide IDs stay stable.
     source = source.replace(/(preset = |useProjection: \(\) => |renderBridge\()'deep-ptc'/g, "$1'evolve-ptc'")
@@ -37,12 +37,32 @@ for (const file of readdirSync('test').filter(file => file.endsWith('.test.mjs')
       .replace(/(tabs\(\)\.map\(tab => tab\.props\['aria-selected'\]\), \[[a-z, ]+)\]/g, '$1, false]')
       .replace(/(panels\(\)\.map\(panel => panel\.props\.hidden\), \[[a-z, ]+)\]/g, '$1, true]');
   }
+  if (file === 'preset-health.test.mjs') source = source.replaceAll('Deep PTC', 'Evolve PTC');
+  if (file === 'rc-c-deep-group-host-lifecycle.test.mjs') source = source.replaceAll('main Deep PTC', 'main Evolve PTC');
+  if (file === 'rc-c-pause-ui-and-slots.test.mjs') {
+    // Keep the upstream dependency check and exercise the installed Evolve JS.
+    source = source.replace('const { bundle, problems } = buildClient();',
+      "const { problems } = buildClient(); const bundle = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');");
+  }
   // DSH supplies these browser globals to the added diagnostics panel.
   source = source.replaceAll("new URL('../lib/client.js', import.meta.url), 'utf8'), {",
     "new URL('../lib/client.js', import.meta.url), 'utf8'), { AbortController, setTimeout, clearTimeout,");
   writeFileSync('test/' + file, source);
 }
-// Two test modules import original unbundled UI functions directly.
-for (const path of ['src/client/model-console.js', 'src/client/group-header.js', 'src/client/group-ui.js', 'src/client/cast-panel.js']) {
+// Direct source fixtures use the same session checks as the generated bundle.
+for (const path of ['src/client/effects.js', 'src/client/model-console.js', 'src/client/group-header.js', 'src/client/group-ui.js', 'src/client/cast-panel.js']) {
   writeFileSync(path, readFileSync(path, 'utf8').replace(/([!=]==\s*)'deep-ptc'/g, "$1'evolve-ptc'"));
 }
+
+// Validate wrapped imports and file existence against the real Evolve package.
+// The pristine run already verifies the reference package metadata.
+const script = readFileSync('scripts/check.mjs', 'utf8')
+  .replaceAll('dsh-deep-ptc-mode/', 'dsh-evolve-ptc/deep/')
+  .replaceAll('dsh-deep-ptc-mode\\/', 'dsh-evolve-ptc\\/deep\\/')
+  .replace("const manifest = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));\n  for (const row of derivedRows)",
+    "const dist = new URL('../dist/full/', root);\n  const manifest = JSON.parse(readFileSync(new URL('package.json', dist), 'utf8'));\n  for (const row of derivedRows)")
+  .replace("row.name.slice('dsh-evolve-ptc/deep/'.length)", "row.name.slice('dsh-evolve-ptc/'.length)")
+  .replace("target.startsWith('./lib/')", "target.startsWith('./deep/lib/')")
+  .replace('existsSync(new URL(target, root))', 'existsSync(new URL(target, dist))');
+assert(script.includes('const dist =') && script.includes("target.startsWith('./deep/lib/')"));
+writeFileSync('scripts/check.mjs', script);

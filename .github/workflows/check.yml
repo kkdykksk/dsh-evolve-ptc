@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: lishize20040802-rgb/dsh-deep-ptc-mode
-          ref: b384e764e29a6244365c2d4fc713324911abfbd4
+          ref: 1b78b31ee055f9cde9ae7e270f1bf1b3664f2347
           path: .reference
           persist-credentials: false
       - uses: actions/setup-node@v6

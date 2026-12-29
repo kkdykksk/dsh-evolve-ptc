@@ -1,4 +1,4 @@
-// Local CLI discovery for Deep Group: finds Codex, Claude Code, and Antigravity CLIs installed on
+// Local CLI discovery for Deep Group: finds Codex, Claude Code, Antigravity and OpenCode installed on
 // this machine, on Windows and macOS/Linux. Purely injectable so tests run without touching the host
 // filesystem, PATH, registry or package database.
 //
@@ -11,22 +11,24 @@
 //   4. vendor default install dirs, the Codex desktop MSIX package, and the npm global prefix.
 // Every probe is exception-free (see platform-probe.mjs), so detection can never crash a route or host.
 
-import { accessSync, constants, statSync } from 'node:fs';
+import { accessSync, closeSync, constants, openSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, resolve, win32, posix } from 'node:path';
 import { createRequire } from 'node:module';
 import { defaultProbes } from './platform-probe.mjs';
+import { CLI_MEMBER_IDS } from '../team/members.mjs';
 
 // Build candidate paths with the TARGET platform's separator, not the host's, so discovery is correct
 // (and unit-testable) when simulating another OS.
 const joiner = platform => (platform === 'win32' ? win32.join : posix.join);
 
-export const CLI_IDS = Object.freeze(['codex', 'claude', 'antigravity']);
+export const CLI_IDS = CLI_MEMBER_IDS;
 
 export const CLI_META = Object.freeze({
   codex: { id: 'codex', name: 'Codex', tabZh: 'Codex 对话', tabEn: 'Codex Chat', vendor: 'OpenAI' },
   claude: { id: 'claude', name: 'Claude Code', tabZh: 'Claude 对话', tabEn: 'Claude Chat', vendor: 'Anthropic' },
   antigravity: { id: 'antigravity', name: 'Antigravity', tabZh: 'Antigravity 对话', tabEn: 'Antigravity Chat', vendor: 'Google' },
+  opencode: { id: 'opencode', name: 'OpenCode', tabZh: 'OpenCode 对话', tabEn: 'OpenCode Chat', vendor: 'Anomaly' },
 });
 
 function isFile(path) {
@@ -137,6 +139,23 @@ function candidateList(id, { platform, env, home, pathDirs, msixCodex, npmRoot }
         { path: '/opt/homebrew/bin/claude', transport: 'binary', source: 'homebrew' },
       );
     }
+  } else if (id === 'opencode') {
+    const command = win ? 'opencode.exe' : 'opencode';
+    candidates.push({ path: join(home, '.opencode', 'bin', command), source: 'opencode-home' });
+    if (npmBin) candidates.push({ path: npmBin, source: 'npm-global' });
+    candidates.push({ path: join(home, '.local', 'bin', command), source: 'local-bin' });
+    if (win) {
+      candidates.push(
+        { path: join(appData, 'npm', 'opencode.cmd'), source: 'npm-global' },
+        { path: join(home, 'scoop', 'shims', command), source: 'scoop' },
+        { path: join(localAppData, 'Microsoft', 'WinGet', 'Links', command), source: 'winget' },
+      );
+    } else {
+      candidates.push(
+        { path: '/usr/local/bin/opencode', source: 'system' },
+        { path: '/opt/homebrew/bin/opencode', source: 'homebrew' },
+      );
+    }
   } else if (id === 'antigravity') {
     if (win) {
       candidates.push(
@@ -166,18 +185,63 @@ function transportFor(path) {
   return /\.(c|m)?js$/iu.test(path) ? 'node-script' : 'binary';
 }
 
+function readHeader(path) {
+  const fd = openSync(path, 'r');
+  try {
+    const bytes = Buffer.alloc(4096);
+    return bytes.subarray(0, readSync(fd, bytes));
+  } finally { closeSync(fd); }
+}
+
+// Both npm packages expose the same shim. Follow only its declared native target so a
+// second installation cannot silently switch versions or require an extra cmd.exe process.
+function openCodeNpmEntry(path, exists, header) {
+  const target = header.toString('utf8').match(/^@?"(?:%~dp0|%dp0%\\)((?:node_modules|\.\.)\\(?:@opencode\\cli|opencode-ai)\\bin\\opencode\.exe)"\s+%\*\s*$/imu);
+  if (!target) return path;
+  const exe = win32.join(win32.dirname(path), target[1]);
+  return exists(exe) ? exe : path;
+}
+
+// PE32 and PE32+ both place Subsystem at byte 68 of the optional header.
+function windowsSubsystem(bytes) {
+  if (bytes.length < 64 || bytes.readUInt16LE(0) !== 0x5a4d) return;
+  const pe = bytes.readUInt32LE(0x3c);
+  const offset = pe + 4 + 20 + 68;
+  if (offset + 2 <= bytes.length && bytes.readUInt32LE(pe) === 0x4550) return bytes.readUInt16LE(offset);
+}
+
+// Windows Desktop used the same executable name as the standalone CLI. Do not launch
+// it to test its version. Prefer the separately named CLI if the install includes one.
+function openCodeEntry(path, platform, exists, headerOf) {
+  if (platform !== 'win32') return /\/OpenCode\.app\/Contents\/MacOS\/opencode(?:-desktop)?$/iu.test(path) ? '' : path;
+  const file = win32.basename(path).toLowerCase();
+  if (!['opencode.exe', 'opencode-desktop.exe', 'opencode.cmd'].includes(file)) return path;
+  let header;
+  try { header = headerOf(path); } catch { header = Buffer.alloc(0); }
+  if (file === 'opencode.cmd') return openCodeNpmEntry(path, exists, header);
+  const subsystem = windowsSubsystem(header);
+  if (subsystem === 3 && file === 'opencode.exe') return path;
+  const dir = win32.dirname(path);
+  const bundled = [win32.join(dir, 'opencode-cli.exe'), win32.join(dir, 'resources', 'opencode-cli.exe')].find(exists);
+  if (bundled) return bundled;
+  if (subsystem === 2 || file === 'opencode-desktop.exe') return '';
+  if (/[\\/](?:Programs[\\/](?:OpenCode|@opencodedesktop|ai\.opencode\.desktop)|AppData[\\/]Local[\\/]OpenCode)$/iu.test(dir)) return '';
+  return path;
+}
+
 /**
- * Probe one CLI (`codex`, `claude`, or `antigravity`). Never throws: an unknown id is the only error.
+ * Probe one CLI. Never throws: an unknown id is the only error.
  * @returns `{ id, name, tabZh, tabEn, vendor, available, appOnly, path, transport, source, note }`.
  */
 export function detectCli(id, {
   platform = process.platform, env = process.env, home = homedir(), exists = isFile, where,
   customPaths = {}, probes = defaultProbes, pathDirs, msixCodex, npmRoot,
+  headerOf = exists === isFile ? readHeader : () => Buffer.alloc(0),
 } = {}) {
   const meta = CLI_META[id];
   if (!meta) throw new Error(`Unknown Deep Group CLI: ${id}`);
 
-  // Shared probe results may be precomputed by detectClis (so probes run once for all three CLIs).
+  // Shared probe results may be precomputed by detectClis (so probes run once for all CLIs).
   let dirs = pathDirs;
   let msix = msixCodex;
   let npm = npmRoot;
@@ -210,17 +274,20 @@ export function detectCli(id, {
   for (const entry of list) {
     for (const found of paths(entry)) {
       if (!found || !exists(found)) continue;
-      if (entry.appOnly || (id === 'antigravity' && /(?:^|[\\/])antigravity\.exe$/iu.test(found))) {
+      const path = id === 'opencode' ? openCodeEntry(found, platform, exists, headerOf) : found;
+      if (!path || entry.appOnly || (id === 'antigravity' && /(?:^|[\\/])antigravity\.exe$/iu.test(found))) {
         appFallback ??= { path: found, transport: 'desktop-app', source: entry.source };
         continue;
       }
-      return { ...meta, available: true, appOnly: false, path: found, transport: transportFor(found), source: entry.source, note: '' };
+      return { ...meta, available: true, appOnly: false, path, transport: transportFor(path), source: entry.source, note: '' };
     }
   }
   if (appFallback) {
     return {
       ...meta, available: false, appOnly: true, path: appFallback.path, transport: appFallback.transport, source: appFallback.source,
-      note: 'Detected Antigravity desktop app only; install the `agy` CLI (or set DEEP_GROUP_ANTIGRAVITY_PATH) to chat headlessly.',
+      note: id === 'opencode'
+        ? 'Detected OpenCode Desktop only. Install the OpenCode CLI or set DEEP_GROUP_OPENCODE_PATH to its executable.'
+        : 'Detected Antigravity desktop app only; install the `agy` CLI (or set DEEP_GROUP_ANTIGRAVITY_PATH) to chat headlessly.',
     };
   }
   const configured = [env['DEEP_GROUP_' + id.toUpperCase() + '_PATH'], customPaths?.[id]]
