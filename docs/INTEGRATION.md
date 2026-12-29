@@ -2,7 +2,7 @@
 
 ## Ownership and compatibility
 
-The root package and both archives enter through `lib/unified.mjs`. The profile exposes `evolve-ptc-settings` and the registration queue publishes only `evolve-ptc`. The first installation starts asynchronously. Resolution checks for fresher input, with a five-second wait bound. Existing conversations can keep their leased generation. Registration failure attempts to restore the last good definition. A failed host composition can trigger a reduced safe generation. Rows waiting for injection do not count as failed.
+The root package and both archives enter through `lib/unified.mjs`. The profile exposes `evolve-ptc-settings` and the registration queue publishes only `evolve-ptc`. The first installation starts asynchronously. Resolution checks for fresher input, with a five-second wait bound. Existing conversations can keep their leased generation. Registration failure attempts to restore the last good definition. Concurrent refresh requests share one queued read. Composition inventory runs outside the publication queue and ignores results from an obsolete generation. A failed host composition can trigger a reduced safe generation. Rows waiting for injection do not count as failed.
 
 - `lib/compose-unified.mjs` extends the derived plugin list and preserves shell integration, approvals and upstream tool overrides. Active question cards handle `ask_user`. Evolve's timed `ask_user_question` is the fallback. Native `task` and file-backed `evolve_task` have independent IDs and lifecycles. Do not mirror confirmations or start both sleep mechanisms.
 - `creativeMode` enables the session plugin-development control. `virtualDsh` depends on it. Evolve's `creationMode` governs its own creation operations and `strictSurface` limits additional Evolve rows. The Evolve configuration file only overrides keys from `lib/config.mjs`.
@@ -26,7 +26,7 @@ Requests use the host web server under `/evolve-ptc`. Handler registration remai
 
 | Method and suffix | Request and behavior |
 | --- | --- |
-| GET /diagnostics | Runtime registration, generation, effective shell, provider, override keys and last error |
+| GET /diagnostics | Runtime registration, generation, effective shell, provider, competing preset, override keys and last error. Compare integration.features with integration.published for the last registered tool rows |
 | GET /status | Compatibility endpoint with config and task summaries. Avoid sharing this output |
 | GET /task/view | Query `sessionId` to obtain a task, revision and pending IDs |
 | POST /task/check | Send `sessionId`, `acceptance_id`, `done`, `evidence` and `expected_revision`. Legacy requests may omit the revision |

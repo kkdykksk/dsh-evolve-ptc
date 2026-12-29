@@ -2,8 +2,7 @@
 # from the PTC preset the installed Harness declares, so this file never pins
 # upstream row ids that a Harness upgrade could rename.
 #
-# The row id is deliberately distinct from `evolve-ptc` (the preset id) and from
-# `evolve-ptc-settings` used by the settings service.
+# This row is also the settings form namespace. The agent preset ID is evolve-ptc.
 - insert:
     - id: evolve-ptc-settings
       name: dsh-evolve-ptc
@@ -15,10 +14,10 @@
         # Foreground commands/waits longer than this move to a background job
         # instead of blocking the conversation (5-600 seconds).
         foregroundSeconds: 30
-        # Keep the official PTC tool surface verbatim: only rewrite row configs,
-        # never append creation-mode rows (default true).
+        # Restrict optional Evolve creation rows. Native task and card tools
+        # continue to follow their independent settings.
         strictSurface: true
-        # Master switch for the wait wrappers (guard / pre-execute / execute).
+        # Evolve wait wrappers. Native approval and job limits remain in effect.
         waitGuards: true
         # Reject foreground sleeps/timers longer than this (1-60 seconds).
         maxPauseSeconds: 5

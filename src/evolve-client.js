@@ -53,6 +53,10 @@ window.__ModuleLoader__.load({ id: 'dsh-evolve-ptc', factory: require => {
       evidence: '证据', evidenceRequired: '标记通过前，请填写验证结果。', applyCheck: '保存验收',
       conflict: '任务卡已变化。请核对最新内容。如有草稿请先复制，再放弃并重新编辑。', taskSaved: '任务卡已更新。',
       writeFailed: '任务卡更新失败。', oldTask: '此版本未提供任务修订号，只能查看。',
+      providerConflict: '检测到另一个 Deep PTC 预设。请在当前配置只启用一份插件，避免路由或卡片重复。',
+      reduced: '宿主进入安全模式，部分功能已停用。请检查插件日志。', snapshotMode: '正在使用备用预设，请检查宿主声明和运行日志。',
+      published: '最近注册的预设工具', publishedQuestion: '提问', publishedTask: '任务',
+      pendingChange: '当前设置与已注册工具不同。请稍后刷新，检查工具覆盖或注册错误。',
       revision: '修订 {revision}', diagnostics: '运行诊断', diagnosticsFailed: '无法获取运行诊断。',
       registered: '已注册', unregistered: '未注册', unknown: '未知', upstream: 'PTC 来源', target: '目标版本',
       overrides: '本地配置覆盖项', generation: '加载代次', enabled: '已启用', disabled: '已关闭',
@@ -148,6 +152,11 @@ window.__ModuleLoader__.load({ id: 'dsh-evolve-ptc', factory: require => {
       evidence: 'Evidence', evidenceRequired: 'Enter a verification result before marking this check as passed.', applyCheck: 'Save check',
       conflict: 'The task changed. Review the latest values. Copy any draft you need before discarding edits.', taskSaved: 'Task card updated.',
       writeFailed: 'Could not update the task card.', oldTask: 'Read-only card. This server does not provide task revisions.',
+      providerConflict: 'Another Deep PTC preset is registered. Enable a single provider to avoid duplicate routes or cards.',
+      reduced: 'Safe mode is active. Some features are unavailable. Check the plugin log.',
+      snapshotMode: 'Using a fallback preset. Check host declarations and plugin logs.',
+      published: 'Last registered preset tools', publishedQuestion: 'Questions', publishedTask: 'Tasks',
+      pendingChange: 'The current settings and registered tools differ. Refresh and check overrides or registration errors.',
       revision: 'Revision {revision}', diagnostics: 'Runtime diagnostics', diagnosticsFailed: 'Could not load runtime diagnostics.',
       registered: 'Registered', unregistered: 'Unregistered', unknown: 'Unknown', upstream: 'PTC provider', target: 'Target version',
       overrides: 'Local overrides', generation: 'Load generation', enabled: 'Enabled', disabled: 'Disabled',
@@ -566,13 +575,21 @@ window.__ModuleLoader__.load({ id: 'dsh-evolve-ptc', factory: require => {
       request('diagnostics', controller.signal).then(data => {
         if (alive) { setRuntime(data); setFailure(''); }
       }).catch(error => {
-        if (alive) setFailure(error.message || t('diagnosticsFailed'));
+        if (alive) { setRuntime(null); setFailure(error.message || t('diagnosticsFailed')); }
       }).finally(() => clearTimeout(timeout));
       return () => { alive = false; clearTimeout(timeout); controller.abort(); };
     }, [refresh, state?.revision]);
     const value = state?.status === 'ready' ? state.value : undefined;
     const config = runtime?.config;
     const upstream = runtime?.upstream;
+    const integration = runtime?.integration;
+    const published = integration?.published;
+    const actualTasks = [published?.tasks, published?.checklist && 'evolve_task'].filter(Boolean);
+    const features = integration?.features;
+    const different = features && published && (
+      (typeof features.questionCards === 'boolean' && features.questionCards !== (published.questions === 'ask_user')) ||
+      (typeof features.taskSystem === 'boolean' && features.taskSystem !== (published.tasks === 'task'))
+    );
     const environment = config?.environment || value?.environment || 'auto';
     const effective = runtime?.environment?.effective || (environment === 'auto' ? 'unknown' : environment);
     const distribution = effective === 'wsl' && !runtime?.overrideKeys?.includes('wslDistribution') ? value?.wslDistribution : '';
@@ -584,6 +601,13 @@ window.__ModuleLoader__.load({ id: 'dsh-evolve-ptc', factory: require => {
       h('p', { style: STYLE.sideNote }, tf(t, 'sideEnvEffective', { shell: t(effective) }),
         distribution ? ' · ' + distribution : ''),
       failure ? alertText(t('diagnosticsFailed') + ' ' + failure) : null,
+      integration?.competingPreset ? alertText(t('providerConflict')) : null,
+      integration?.safeMode ? alertText(t('reduced')) : runtime?.degraded ? alertText(t('snapshotMode')) : null,
+      different && !integration?.safeMode ? h('p', { style: STYLE.note, role: 'status' }, t('pendingChange')) : null,
+      published ? h('section', { 'data-evolve-key': 'published', 'aria-label': t('published'), style: STYLE.sideSection },
+        h('strong', { style: STYLE.label }, t('published')),
+        row(t('publishedQuestion'), published.questions || t('none')),
+        row(t('publishedTask'), actualTasks.join(' · ') || t('none'))) : null,
       runtime ? h('details', null,
         h('summary', { style: STYLE.summary }, t('diagnostics'), ' · ', registration(runtime.registered)),
         row('Evolve PTC', runtime.version + ' · ' + t('generation') + ' ' + runtime.generation),
@@ -593,6 +617,8 @@ window.__ModuleLoader__.load({ id: 'dsh-evolve-ptc', factory: require => {
         config ? row(t('foreground'), tf(t, 'durationSeconds', { s: config.foregroundSeconds })) : null,
         config ? row(t('waitGuards'), t(config.waitGuards ? 'enabled' : 'disabled')) : null,
         config ? row(t('correctiveBlocks'), t(config.correctiveBlocks ? 'enabled' : 'disabled')) : null,
+        published ? row('Skill', t(published.skills ? 'enabled' : 'disabled')) : null,
+        published ? row('Evolve', t(published.workflow ? 'enabled' : 'disabled')) : null,
         row(t('overrides'), runtime.overrideKeys?.join(', ') || t('none'))) : null,
       runtime?.lastError ? alertText(t('lastError') + ' · ' + runtime.lastError) : null);
   }

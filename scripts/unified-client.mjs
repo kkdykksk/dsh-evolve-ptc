@@ -248,6 +248,9 @@ export function buildUnifiedClient(evolve, deep) {
   toggle = edit(toggle, 'catch { setFailed(true); }', 'catch { setFailed(true); } finally { pending.current = false; setBusy(false); }');
   toggle = edit(toggle, 'disabled: !writable || locked,', 'disabled: !writable || locked || busy,');
   features = features.slice(0, toggleStart) + toggle + features.slice(toggleEnd);
+  features = edit(features,
+    "try { await navigator.clipboard?.writeText(value); setCopied(true); } catch { setCopied(false); }",
+    "try { await navigator.clipboard.writeText(value); setCopied(true); } catch { setCopied(false); }");
   // Ratings and the CLI executable form are independent drafts. Make a
   // conflicting revision visible and keep the notes available for review.
   features = edit(features, 'const locked = busy || !state.writable;\n      const change = rows =>',

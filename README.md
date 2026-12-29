@@ -30,6 +30,8 @@ Restart DSH, refresh the page and start an Evolve PTC session. Check the loaded 
 
 Search by label or key, e.g. `taskSystem`, `groupCliPaths` or `hardBlockAfter`. Enter focuses the result and Escape clears the search. The tab bar supports arrow keys, Home and End. Drafts survive tab changes. The environment, CLI path, member rating and developer forms save separately and reject stale drafts. Existing sessions and jobs retain their execution environment.
 
+In Developer, refresh the last registered question and task tools. If the form and the active rows differ, review parent switches, tool overrides, registration errors, safe mode and any competing Deep plugin. A running session may still use its previous generation.
+
 ## Run a development task
 
 Ask for a bug fix with a regression test. Confirm the built-in `task` card before starting. Parent switches suspend their dependents while retaining their values. Turning off question cards returns questions to Evolve's timed tool unless it was disabled. A persistent pause needs an explicit resume even after a pending answer or task confirmation.

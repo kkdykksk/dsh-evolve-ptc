@@ -11,9 +11,11 @@ import { fileURLToPath } from 'node:url';
 
 test('doctor checks offline composition, private overrides and a live profile without writing files', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'evolve-doctor-'));
+  let competingPreset = false;
   const server = createServer((req, res) => {
     assert.equal(req.url, '/evolve-ptc/diagnostics');
-    res.end(JSON.stringify({ ok: true, presetId: 'evolve-ptc', registered: true, upstream: { provider: 'bundled', registered: true, version: '3.7.0' }, integration: { mode: 'unified', features: { taskSystem: true } } }));
+    res.end(JSON.stringify({ ok: true, presetId: 'evolve-ptc', registered: true, upstream: { provider: 'bundled', registered: true, version: '3.7.0' }, integration: { mode: 'unified', features: { taskSystem: true }, competingPreset,
+      published: { workflow: true, skills: true, questions: 'ask_user', tasks: 'task', checklist: true } } }));
   });
   t.after(() => {
     server.close();
@@ -36,6 +38,11 @@ test('doctor checks offline composition, private overrides and a live profile wi
   assert.equal(report.ok, true);
   assert(report.checks.some(c => c.id === 'overrides' && c.status === 'warn'));
   assert(report.checks.some(c => c.id === 'live' && c.status === 'ok'));
+  assert(report.checks.some(c => c.id === 'published' && c.detail.includes('ask_user') && c.detail.includes('evolve_task')));
+  competingPreset = true;
+  const conflict = await run('--port', String(server.address().port));
+  assert.equal(conflict.ok, false);
+  assert(conflict.checks.some(c => c.id === 'conflict' && c.status === 'error'));
   assert.equal((await run('--port', '1234/redirect')).ok, false);
   writeFileSync(join(dir, 'config.json'), 'not json');
   assert.equal((await run()).ok, false);

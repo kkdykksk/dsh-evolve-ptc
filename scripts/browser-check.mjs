@@ -58,7 +58,10 @@ async function exercise(lang, width, theme) {
       Object.assign(skills.find(item => item.name === data.name), { hidden: data.hidden });
     }
     return route.fulfill({ json: { ok: true, sounds: [], version: '0.6.0', node: '24.22.3',
-      registered: true, generation: 1, environment: { platform: 'win32', effective: 'powershell' } } });
+      integration: { mode: 'unified', features: { questionCards: true, taskSystem: true },
+        published: { questions: 'ask_user', tasks: 'task', checklist: true, skills: true, workflow: true } },
+      upstream: { version: '3.7.0', target: '3.7.0', provider: 'bundled', registered: true },
+      registered: true, generation: 1, node: process.version, environment: { platform: 'win32', effective: 'powershell' } } });
   });
   await page.goto('https://preview.invalid/');
   for (const id of ['react', 'react-dom']) {
@@ -123,6 +126,12 @@ async function exercise(lang, width, theme) {
   const names = ['basic', 'skills', 'cards', 'group', 'developer'];
   for (const [i, name] of names.entries()) {
     await tabs.nth(i).click();
+    if (i === 4) {
+      await area('published').waitFor();
+      const tools = await area('published').innerText();
+      assert.match(tools, /ask_user/);
+      assert.match(tools, /evolve_task/);
+    }
     if (i === 1) await page.locator('.dpt-skill-row').first().waitFor();
     assert.equal(await pane.count(), 1);
     assert.equal(await pane.getAttribute('id'), await tabs.nth(i).getAttribute('aria-controls'));

@@ -83,9 +83,19 @@ if (values.port !== undefined) {
       if (live.ok !== true || live.presetId !== 'evolve-ptc') throw new Error();
       check('live', live.registered && !live.lastError ? live.degraded ? 'warn' : 'ok' : 'error',
         !live.registered || live.lastError ? 'Registration failed. Inspect status.log.' :
-          live.degraded ? 'Using a previous snapshot' : 'Evolve registered');
+          live.degraded ? 'Fallback generation active. Inspect the host diagnostics.' : 'Evolve registered');
       if (manifest.version !== live.version) check('version', 'warn', 'Running version differs from this package');
       if (bundled) {
+        if (live.integration?.competingPreset) {
+          check('conflict', 'error', 'Both Deep and Evolve are registered. Enable only one provider in this profile.');
+        }
+        const published = live.integration?.published;
+        if (published) {
+          const tasks = [published.tasks, published.checklist && 'evolve_task'].filter(Boolean);
+          check('published', published.workflow ? 'ok' : 'warn',
+            'Questions: ' + (published.questions ?? 'off') + ' | Tasks: ' + (tasks.join(', ') || 'off') +
+            ' | Skill manager: ' + (published.skills ? 'on' : 'off'));
+        }
         const ready = live.integration?.mode === 'unified' && live.upstream?.registered === true && live.upstream.version === bundled && live.upstream.provider === 'bundled';
         check('engine', ready ? 'ok' : 'error', ready ? 'Evolve unified profile active' : 'Check profile, version and integration mode');
         const enabled = Object.entries(live.integration?.features ?? {}).filter(([, active]) => active === true);

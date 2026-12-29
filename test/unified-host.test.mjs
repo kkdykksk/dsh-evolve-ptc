@@ -50,6 +50,18 @@ test('real package apply on a simulated RC host registers only Evolve, handles l
   const api = await import('dsh-evolve-ptc');
   const original = async id => active.get(id);
   const errors = [];
+  let reads = 0, competing = false, failUpdate = false;
+  const firstInventory = Promise.withResolvers();
+  let reports = 0;
+  const diagnostics = async () => {
+    const path = '/evolve-ptc/diagnostics';
+    let data;
+    await routes.get(path).handler({
+      url: path, method: 'GET', headers: { host: 'localhost' }, socket: { remoteAddress: '127.0.0.1' },
+    }, { setHeader() {}, writeHead(status) { assert.equal(status, 200); }, end(body) { data = JSON.parse(body); } });
+    assert.equal(data.ok, true);
+    return data;
+  };
   const ctx = {
     logger: { info() {}, warn() {}, debug() {}, error(line) { errors.push(line); } },
     on(name, handler) {
@@ -67,15 +79,20 @@ test('real package apply on a simulated RC host registers only Evolve, handles l
       return () => routes.delete(spec.path);
     } },
     agentPresets: {
-      readDocument: async id => id === 'ptc' ? { agentPreset: id, content: JSON.stringify(fixture.plugins) } : undefined,
+      readDocument: async id => {
+        if (id !== 'ptc') return undefined;
+        reads++;
+        return { agentPreset: id, content: JSON.stringify(fixture.plugins) };
+      },
       register(preset) {
+        if (failUpdate) { failUpdate = false; throw new Error('simulated registration failure'); }
         if (active.has(preset.id)) throw new Error('duplicate ' + preset.id);
         active.set(preset.id, preset);
         return () => active.delete(preset.id);
       },
-      list: () => [...active.values()],
+      list: () => [...active.values(), ...(competing ? [{ id: 'deep-ptc' }] : [])],
       resolve: original,
-      compositionInventory: () => [],
+      compositionInventory: () => ++reports === 1 ? firstInventory.promise : [],
     },
   };
   const values = { ...DEFAULTS, toolOverrides: [], disabledShellTools: [], toolPreferences: [] };
@@ -83,6 +100,8 @@ test('real package apply on a simulated RC host registers only Evolve, handles l
     .map(key => [key, { get: () => values[key] }]));
   await api.apply(ctx, config);
   const resolve = () => ctx.agentPresets.resolve('evolve-ptc');
+  // The host may defer inventory until the new conversation has resolved.
+  // Publication and live updates must still work while it is pending.
   const first = await resolve();
   assert.deepEqual(errors, []);
   assert.deepEqual([...active.keys()], ['evolve-ptc']);
@@ -95,12 +114,46 @@ test('real package apply on a simulated RC host registers only Evolve, handles l
   assert(routes.has('/evolve-ptc/diagnostics'));
   assert(routes.has('/deep-ptc/skills'));
   const generation = api.status().generation;
+  const originalLive = await diagnostics();
+  assert.equal(originalLive.integration.published.questions, 'ask_user');
+  assert.equal(originalLive.integration.published.tasks, 'task');
+  assert.equal(originalLive.integration.published.checklist, true);
+  assert.equal(originalLive.integration.competingPreset, false);
+  competing = true;
+  assert.equal((await diagnostics()).integration.competingPreset, true);
+  competing = false;
+  const initialReads = reads;
+  const burst = await Promise.all(Array.from({ length: 12 }, () => resolve()));
+  assert(burst.every(item => item === first));
+  assert.equal(reads, initialReads + 1, 'a parallel burst must share a refresh');
   values.conversationCards = false;
   for (const listener of handlers.get('loader/volatile-update')) listener([['conversationCards']]);
   const second = await resolve();
   assert(has(second, 'ask-tool') && !has(second, 'deep/task-tool'));
   assert(has(first, 'deep/task-tool'), 'existing lease was mutated');
   assert.equal(api.status().generation, generation + 1);
+  firstInventory.resolve([{ id: 'evolve-ptc', broken: 'executor (test): obsolete report' }]);
+  await new Promise(done => setImmediate(done));
+  const current = await diagnostics();
+  assert.equal(current.integration.safeMode, false, 'obsolete failure cannot downgrade the new generation');
+  assert.equal(current.integration.published.questions, 'ask_user_question');
+  assert.equal(current.integration.published.tasks, null);
+  assert.equal(current.integration.published.workflow, true);
+  assert.equal(current.integration.published.skills, true);
+
+  // A failed re-registration must report the previously published tools even
+  // though the form has already switched back to interactive cards.
+  values.conversationCards = true;
+  failUpdate = true;
+  assert.equal(await resolve(), second);
+  const restored = await diagnostics();
+  assert.equal(restored.integration.features.conversationCards, true);
+  assert.equal(restored.integration.published.questions, 'ask_user_question');
+  assert.match(restored.lastError, /simulated registration failure/);
+  assert.equal(api.status().generation, generation + 1);
+  assert(has(await resolve(), 'deep/task-tool'));
+  assert.equal((await diagnostics()).integration.published.questions, 'ask_user');
+  assert.equal(api.status().generation, generation + 2);
   await release();
   assert.equal(active.size, 0);
   assert.equal(api.status().registered, false);
