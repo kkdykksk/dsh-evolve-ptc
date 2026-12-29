@@ -11,6 +11,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    outputs:
+      ubuntu: ${{ steps.inventory.outputs.ubuntu }}
+      windows: ${{ steps.inventory.outputs.windows }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -29,6 +32,16 @@ jobs:
       - run: npm test
       - run: npm run test:tui
       - run: npm run bundle
+      - name: Record extracted file fingerprints
+        id: inventory
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import { readFileSync } from 'node:fs';
+          const { payloads } = JSON.parse(readFileSync('dist/packages/BUILD.json', 'utf8'));
+          const key = process.platform === 'win32' ? 'windows' : 'ubuntu';
+          console.log(key + '=' + payloads.desktop.contentSha256 + '/' + payloads.terminal.contentSha256);
+          NODE
       - run: node dist/full/bin/doctor.mjs --json --preset test/fixtures/ptc-0.4.0-rc.1.patch.yml
       - uses: actions/upload-artifact@v6
         if: runner.os == 'Linux'
@@ -37,6 +50,18 @@ jobs:
           path: dist/packages/
           if-no-files-found: error
           retention-days: 14
+  archive-parity:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Match all extracted desktop and terminal files on Windows and Linux
+        env:
+          LINUX_PAYLOADS: ${{ needs.test.outputs.ubuntu }}
+          WINDOWS_PAYLOADS: ${{ needs.test.outputs.windows }}
+        run: |
+          test -n "$LINUX_PAYLOADS"
+          test "$LINUX_PAYLOADS" = "$WINDOWS_PAYLOADS"
+          echo "Desktop and terminal file manifests match across runners"
   upstream:
     env:
       # Upstream injects its own spawn mock but resolves a CLI path first.
