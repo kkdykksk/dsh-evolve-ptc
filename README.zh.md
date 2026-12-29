@@ -1,31 +1,45 @@
-# Evolve PTC 0.5.0
+# Evolve PTC 0.6.0
 
-[English](README.md) · [下载构建产物](https://github.com/kkdykksk/dsh-evolve-ptc/actions/workflows/check.yml) · [本地验收清单](docs/LOCAL-ACCEPTANCE.zh.md)
+[English](README.md) · [下载与界面预览](https://github.com/kkdykksk/dsh-evolve-ptc/actions/workflows/check.yml?query=branch%3Afeat%2Fevolve-deep-3.5) · [真机验收清单](docs/LOCAL-ACCEPTANCE.zh.md) · [开发说明](docs/INTEGRATION.md)
 
-在 DeepSeek Harness 里按会话选择工作方式。**进化 PTC** 适合持续开发，保留原有账本、纠错、规则库和创造模式。**深度 PTC** 保留上游 3.5.0 的交互卡片、Deep Group、虚拟 DSH、技能管理和工作区规则。完整版在一个插件里注册两套独立预设。各自的任务、命令和设置保持原有语义，切换预设不会自动迁移任务。
+在一个 **进化 PTC** 会话内使用任务卡、Deep Group、Skill、虚拟 DSH，以及 Evolve 的开发账本、纠错规则、证据和交接。内置引擎基于 [Deep PTC 3.7.0](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/tree/1b78b31ee055f9cde9ae7e270f1bf1b3664f2347)。桌面插件只注册一个 `evolve-ptc` 预设和一个 `evolve-ptc-settings` 配置入口。
 
-## 选包与安装
+## 安装或升级
 
-从对应提交的绿色 **Evolve checks** 运行下载 `evolve-ptc-packages`，解压并核对 `SHA256SUMS`。先备份原 profile，尤其是使用 link 安装时。
+1. 备份当前配置、会话、Evolve 数据和项目卡。建议先在新的测试配置中安装。0.5.0 双预设已合并，原 Evolve 预设和配置标识保持不变。旧 `deep-ptc` 会话与独立设置不会自动迁移，请保留原配置以便继续处理或回退。
+2. 选择目标提交对应的绿色 [Evolve checks](https://github.com/kkdykksk/dsh-evolve-ptc/actions/workflows/check.yml?query=branch%3Afeat%2Fevolve-deep-3.5)，下载并解压 `evolve-ptc-packages`。按照 `SHA256SUMS` 检查选中的文件。
+3. **桌面版**在插件管理器导入 `desktop/dsh-evolve-ptc-0.6.0.tgz`。**dsh-TUI** 单独安装 `terminal/dsh-evolve-ptc-0.6.0-tui.tgz`。两个包都包含后端。同一配置只启用一份，请勿同时启用原版 Deep，以免事件和路由冲突。
+4. 重启 DSH，桌面版刷新页面，新建 **进化 PTC** 会话。打开设置，搜索 `taskSystem`，按 Enter 定位任务系统。如果只显示旧表单，检查正在运行的插件版本、配置表单服务和宿主日志。
 
-| 你的环境 | 安装选择 |
-| --- | --- |
-| 新的桌面 profile，想用两种预设 | `full/dsh-evolve-ptc-0.5.0.tgz` |
-| 已有原版 Deep，希望保留原配置，或只需 Evolve | `standalone/dsh-evolve-ptc-0.5.0.tgz` |
-| 对照上游行为，请在另一个 profile 使用 | `reference/dsh-deep-ptc-mode-3.5.0.tgz` |
-| dsh-TUI，依赖原版 Deep 3.5.0 后端 | `terminal/dsh-deep-ptc-tui-3.5.0-tui.tgz` |
+适用于 0.3.0-rc.1 起的 DSH RC 版本，Node.js 须满足 `^24.22.3 || >=26.13.1`。如使用目录链接安装，请保留源码目录。回退时停用新版并恢复备份。
 
-完整版与独立版的包名和版本相同，只安装一份。完整版内含 Deep，请避免在同一个 profile 再装原版。完整版和终端版沿用上游要求，DSH 需为 0.3.0-rc.1 起的 RC 版本，Node 需满足 `^24.22.3 || >=26.13.1`。独立版保留 Node ≥22.15、DSH ≥0.2.2-rc.1 的声明。
-
-在插件管理器选择包，或执行以下调用，将 target 替换为对应文件的绝对路径。
+也可在桌面版使用插件工具，将路径替换为实际的绝对路径。
 
 ```js
-plugin_manager({ action: "install_bundle", target: "C:/path/full/dsh-evolve-ptc-0.5.0.tgz" })
+plugin_manager({ action: "install_bundle", target: "C:/path/desktop/dsh-evolve-ptc-0.6.0.tgz" })
 ```
 
-重启 DSH 并刷新页面。打开新会话选择模式，在设置里查看运行诊断。若使用目录安装，仓库根目录对应独立版，构建后的 `dist/full` 对应完整版。不要删除仍在被 link 使用的目录。
+## 找到需要的功能
 
-## 用进化 PTC 完成一次修改
+| 设置页 | 用途 |
+| --- | --- |
+| 基础设置 | 执行环境、可用 Shell、WSL 发行版、深度创造、虚拟 DSH、Deep Group、通知、提示音、外观和诊断 |
+| Skill 管理 | 压缩时自动保留、筛选、刷新、模型可见性与锁定依赖。隐藏后已进入上下文的正文仍保留 |
+| 卡片功能管理 | 对话卡片、提问卡、任务系统、深度睡眠、项目卡提案、DSH Go、通知内作答和特点卡片 |
+| Deep Group | 纯文本 CLI 辅助、成员评分、成本、备注、领域能力和可执行文件路径 |
+| 开发与纠错 | 运行诊断、前台超时、插话、轮询、纠错阈值、规则、账本、插件工作区、快照与回滚 |
+
+搜索框支持显示名或配置键，如 `deepSleep`、`groupCliPaths` 和 `hardBlockAfter`。Enter 跳转，Esc 清空，标签栏支持左右方向键与 Home、End。切页保留草稿。环境、CLI 路径、成员评分和开发表单单独保存。若其他窗口先改了配置，请核对草稿并重新载入。现有会话和后台命令沿用原执行环境。
+
+## 完成一次开发任务
+
+试着提出“修复空输入崩溃，先给我任务卡，验收包含回归测试及运行结果”。核对原生 `task` 卡后确认开始。关闭上层开关会暂时停用依赖项，恢复时保留原选择。关闭提问卡后由 Evolve 的限时 `ask_user_question` 接管，除非已禁用该工具。
+
+在会话的 Deep Group 面板勾选允许使用的 CLI 或 DSH API 模型，指定权限和并发。评分和纯文本选项不授予子代理权限。OpenCode 支持 Plan 讨论、授权后 Build 执行，不用于严格只读咨询、摘要或自动审查。仅向已授权的 CLI 提交可共享内容。安装 CLI 或换账号后可手动刷新。持续暂停时先回答待处理卡片或重新确认任务，再由用户单独恢复。
+
+### 已有清单与文件交接
+
+需要维护旧清单或输出 `PROJECT-CARDS.md` 时，使用 `evolve_task` 和 Evolve 侧栏。原生交互任务和文件清单独立保存，不会自动相互勾选。每项需求通常只需使用一种记录方式。
 
 1. 要求助手为需求建立任务，列明约束与可验收的结果。开启 `require_evidence` 后，每个勾选动作都需要证据。
 2. 在侧栏跟踪后台任务、子代理、输出文件、SSH、执行环境和验收项。暂停或取消只控制 Evolve 任务卡，已启动的系统进程仍要单独处理。
@@ -58,17 +72,17 @@ npm run bundle
 
 完整构建使用 Node 24.22.3 和系统 tar。输出在 `dist/packages`。诊断默认离线，只检查包、默认环境和覆盖文件。服务启动后运行 `node dist/full/bin/doctor.mjs --port <实际端口> --json` 检查本机注册状态。退出码 1 表示存在错误。诊断不打印覆盖值。若出现 `FILE_BUSY`，先确认是否有另一个进程正在写入，异常退出可能遗留锁文件。
 
-[接口与维护说明](docs/INTEGRATION.md) · [Evolve 设计与版本历史](docs/DETAIL.zh.md) · [Deep 3.5.0 使用指南](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/91794f295644d8c090e8ad0de156c61660ff9889/README.zh.md) · [变更记录](CHANGELOG.md)
+[接口与维护说明](docs/INTEGRATION.md) · [Evolve 设计与版本历史](docs/DETAIL.zh.md) · [Deep 3.7.0 使用指南](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/blob/1b78b31ee055f9cde9ae7e270f1bf1b3664f2347/README.zh.md) · [变更记录](CHANGELOG.md)
 
-## 配置
+## Evolve 配置
 
-优先级从低到高依次为默认值、设置面板或插件配置、`$DSH_HOME/evolve/config.json`。设置 `EVOLVE_ROOT` 后，状态与覆盖文件改用该目录。修改覆盖文件后重启。WSL、Zsh 和 Windows 原生 Bash 的映射执行器仅支持 `danger-full-access`，不要为绕过报错而降低工作区防护。
+下列 Evolve 字段支持文件覆盖。优先级从低到高依次为默认值、设置面板或插件配置、`$DSH_HOME/evolve/config.json`。设置 `EVOLVE_ROOT` 后，状态与覆盖文件改用该目录。修改覆盖文件后重启。使用与当前沙箱策略兼容的执行器，不要为绕过报错而降低工作区防护。
 
 | 键 | 默认 | 含义 |
 | --- | --- | --- |
 | `foregroundSeconds` | 30（5–600） | 前台命令 / 单次等待上限，到点由宿主转后台 job |
-| `strictSurface` | true | 不追加 创造模式增量行，核心工具仍会注入 |
-| `waitGuards` | true | 等待包装总开关 |
+| `strictSurface` | true | 不追加 Evolve 创造模式增量行，核心工具仍会注入 |
+| `waitGuards` | true | Evolve 额外等待限制。内置引擎仍保留自身默认限制 |
 | `maxPauseSeconds` | 5（1–60） | 拒绝更长的前台暂停 / 定时器 |
 | `askTimeoutSeconds` | 30（5–600） | 提问限时上限，运行时守卫开启时拒绝 `-1` 无限等待 |
 | `abortOnUserInput` | true | 用户插话立即结束当前等待 |

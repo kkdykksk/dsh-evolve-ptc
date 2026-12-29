@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "进化 PTC 模式",
-    "description": "完整保留官方 PTC 的工具面与调用接口，只把人设替换为一份 DeepSeek 工作契约：无限 Token 预算、最强模型与完整推理链的极限深度思考、多重 AI 工具与多 agent 智能体团队协作验证，并按预计耗时分档执行（≤5 分钟直接做、5–20 分钟告知计划不等待审批、>20 分钟必须先获批、意图不清先提问）。等待限制由代码强制：前台命令超过可配置阈值自动转后台 job，拒绝长暂停与 run_code 长定时器，提问采用限时模式，用户插入消息立即结束当前等待。预设在加载时从已安装 Harness 声明的官方 PTC 预设派生，官方增删改（含模块移除或改名）不会破坏已有会话。新建对话后在模式下拉框选择本模式；设置 → 进化 PTC 可调整各阈值。0.1.x 的任务账本、检测器、规则库与创造模式继续保留。0.3.0 新增完整的前台暂停静态检查（字符串、注释、后台作业不误报）、只对真实用户消息生效的插话释放与单程序轮询上限，以及会话 resolve 前的上游检查：新会话继承官方 PTC 升级，已有会话保留原预设代次。0.3.1 修掉完整自检发现的 0.3.0 回归：跨行模板字符串与正则字面量不再被误判为长暂停，跨语言误报按「被对方当字符串遮住」否决，PowerShell 块注释与 Start-Job 块按方言识别，job_output 的 camelCase 别名直接拒绝，截断等待结果按各工具的输出 schema 成形。 0.4.0 新增可选执行环境（auto / wsl / powershell / zsh / bash）、以保留选项 ID 的限时 ask_user_question 接管官方提问行、带验收检查与 PROJECT-CARDS.md 的 evolve_task 任务卡、驱动宿主 goal 的 evolve_sleep，以及匿名本地 HTTP 路由（/evolve-ptc/status 等共 5 条，带 CORS，仅限本机）。同时修复真实宿主加载：工具输出 schema 改用 { type: \"json\" }、插件 apply 不再返回 fiber effect、路由与工具清理函数按 Cordis 立即调用 effect 回调的语义包装。",
+    "description": "在进化 PTC 会话使用交互任务、提问与项目卡、Skill 管理、Deep Group 和虚拟 DSH。保留证据清单、账本、纠错规则与会话交接。在设置中按名称或配置键搜索。请勿在同一配置同时启用原版 Deep PTC。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

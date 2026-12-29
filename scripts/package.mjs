@@ -60,6 +60,7 @@ try {
     } else copyFileSync(guide, join('dist/packages', dest));
   }
   writeFileSync('dist/packages/SHA256SUMS', archives.join('\n') + '\n');
+  console.log(archives.join('\n'));
 } finally {
   rmSync(staging, { recursive: true, force: true });
 }

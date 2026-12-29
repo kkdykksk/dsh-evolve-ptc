@@ -14,7 +14,7 @@ for (const file of readdirSync('test').filter(file => file.endsWith('.test.mjs')
     .replace(/dsh-deep-ptc-mode\/(terminal|executor|guard|jobs-tool|project-tool|question-tool|task-tool|skill-manager|environment|tool-overrides|ask-user|tool-compatibility|creative-tool|lab|bundled-skills|ptc-root)\b/g, 'dsh-evolve-ptc/deep/$1');
   if (file === 'panel-ui.test.mjs') {
     // The upstream sidebar kind and stored guide IDs stay stable.
-    source = source.replace(/(preset = |useProjection: \(\) => |renderBridge\()'deep-ptc'/g, "$1'evolve-ptc'")
+    source = source.replace(/(agentPreset: |preset = |useProjection: \(\) => |renderBridge\()'deep-ptc'/g, "$1'evolve-ptc'")
       .replace("if (label === undefined ||", "if (label === undefined || label.endsWith(': settings slots') ||")
       // The integrated client adds Evolve's sidebar, translated navigation
       // label and a third form for its additional developer settings.

@@ -1,35 +1,12 @@
-# Evolve PTC mode — DeepSeek work contract
+# Evolve PTC mode 0.6.0
 
-This mode derives the official PTC preset, inherits its tool surface and call interface, and replaces only
-the persona with a work contract. 0.4.0 replaces the official ask row with its own same-named
-`ask_user_question` tool and adds `evolve_task`, `evolve_sleep` and the retained 0.1.x `evolve` tool.
-Wait limits are enforced by runtime code, not prose.
+Use task, question and project cards, skills, Deep Group and virtual DSH in Evolve PTC. Keep your evidence checklist, ledger, correction rules and session handoff. Search settings by name or key. Run the original Deep PTC plugin in a separate profile.
 
-## Contract
+Use `task` for new interactive work and `evolve_task` for existing file-backed checklists. Choose one tracker. Each session has its own delegation permissions. A persistent pause requires an explicit resume. View Evolve progress with `/evolve-status` and review `/evolve-handoff` before sharing.
 
-- DeepSeek identity, unlimited token budget, strongest model with the full chain of reasoning; never skip
-  reads, commands, verification or cross-checks to save tokens, compute or time.
-- Exhaustive reading → real execution → read-back verification → report with paths, evidence and open items.
-- Complex inferences are cross-checked with multiple AI tools and a team of multi-agent subagents.
-- Time tiers: ≤5 min do it; 5–20 min announce a short plan and continue without waiting for approval;
-  >20 min or irreversible/system changes require explicit approval; ambiguous intent means ask first.
+[Setup and settings](../README.md) · [Integration guide](INTEGRATION.md)
 
-## Code-enforced waits
-
-- Shell rows: `promoteOnTimeout` turns a foreground command into a background job at `foregroundSeconds`.
-- `tool-jobs`: single-wait default and cap clamped to the foreground budget.
-- `ask_user_question`: the official `tool-ask-user` row is removed and `dsh-evolve-ptc/ask-tool` registers
-  the same-named tool; timeouts are capped by `askTimeoutSeconds`, return `pending` and leave the card
-  answerable, and a user message closes the wait early. `timeout: -1` is rejected while `waitGuards` is on.
-- `tools/pre-execute` inspects timeouts, but the host freezes `exec.arguments`, so a rewrite cannot land;
-  `tools/guard` rejects long sleeps, long `run_code` timers, infinite questions, the `timeoutMs` / `timeout`
-  aliases and over-budget waits; `tools/execute` arms a schema-safe deadline for wait-type tools; a user
-  message ends the current wait immediately.
-
-Configure in Settings or `$DSH_HOME/evolve/config.json` — the code default is `~/.dsh/evolve/config.json`,
-and the local installer sets `DSH_HOME=C:\dsh-home`. Keys: `foregroundSeconds`, `maxPauseSeconds`,
-`askTimeoutSeconds`, `waitGuards`, `abortOnUserInput`, `strictSurface`. Restart DSH after editing the
-override file. Run `node scripts/check.mjs` for the local self-check.
+The following sections describe historical releases. See the current guide for 0.6.0 behavior.
 
 ## 0.4.0 — execution environments / interruptible interaction / cards / local routes
 

@@ -1,33 +1,12 @@
-# 进化 PTC 模式 — DeepSeek 工作契约
+# 进化 PTC 模式 0.6.0
 
-本模式加载时派生官方 PTC 预设、继承其工具面与调用接口，只把人设替换为一份工作契约。0.4.0 用同名的
-`ask_user_question` 工具接管官方提问行，并新增 `evolve_task`、`evolve_sleep` 与保留的 0.1.x `evolve` 工具；
-等待限制由运行时代码强制。
+在进化 PTC 会话使用交互任务、提问与项目卡、Skill 管理、Deep Group 和虚拟 DSH。保留证据清单、账本、纠错规则与会话交接。在设置中按名称或配置键搜索。请勿在同一配置同时启用原版 Deep PTC。
 
-## 契约
+新交互任务使用 `task`，旧文件清单使用 `evolve_task`，避免同一任务重复建卡。Deep Group 在每个会话单独授权，成员评分不会扩大权限。暂停后需要用户单独恢复。使用 `/evolve-status` 查看 Evolve 进度，使用 `/evolve-handoff` 生成交接。分享前检查是否含有私有信息。
 
-- DeepSeek 身份、无限 Token 预算、最强模型与完整推理链；不得为节省 Token、算力或时间跳过读取、
-  命令执行、验证与交叉检查。
-- 穷尽式读取 → 真实执行 → 回读验证 → 收尾报告（路径、证据、未完成项）。
-- 复杂推论用多重 AI 工具与多 agent 智能体团队协作互证。
-- 耗时分档：≤5 分钟直接做；5–20 分钟给简洁计划但不等待审批；>20 分钟或不可逆/系统改动须先获批；
-  意图不清先提问。
+[安装与设置](../README.zh.md) · [本地验收](LOCAL-ACCEPTANCE.zh.md) · [接口说明](INTEGRATION.md)
 
-## 代码强制的等待上限
-
-- shell 行：`promoteOnTimeout` 让前台命令在 `foregroundSeconds` 到点时转为后台 job，而不是被杀掉。
-- `tool-jobs`：单次等待的默认值与硬上限都夹到前台阈值。
-- `ask_user_question`：移除官方 `tool-ask-user` 行，由 `dsh-evolve-ptc/ask-tool` 注册同名工具；超时上限由
-  `askTimeoutSeconds` 控制，超时返回 `pending` 且问题卡仍可回答，用户插话立即结束等待；`waitGuards`
-  开启时拒绝 `timeout: -1`。
-- `tools/pre-execute` 只做检查：宿主冻结 `exec.arguments`，改写落不了地；`tools/guard` 拒绝长暂停、
-  `run_code` 长定时器、无限期提问、`timeoutMs` / `timeout` 别名与超阈值等待；`tools/execute` 给等待类
-  工具挂符合 schema 的 deadline；用户插入消息立即结束当前等待。
-
-配置在设置卡片或 `$DSH_HOME/evolve/config.json` —— 代码默认是 `~/.dsh/evolve/config.json`，
-本机安装器把 `DSH_HOME` 设成 `C:\dsh-home`。键：`foregroundSeconds`、`maxPauseSeconds`、
-`askTimeoutSeconds`、`waitGuards`、`abortOnUserInput`、`strictSurface`，改完需重启 DSH。
-本地自检：`node scripts/check.mjs`。
+以下为历史版本的设计记录，当前用法以 0.6.0 文档为准。
 
 ## 0.4.0 — 执行环境 / 可中断交互 / 任务卡 / 本地路由
 

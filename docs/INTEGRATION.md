@@ -1,17 +1,24 @@
-# Dual-preset integration
+# Single-preset integration
 
-## Distribution contract
+## Ownership and compatibility
 
-The source root is the independent Evolve plugin. The full build runs two host settings rows and one web entry. Both clients use their own locale and slot IDs. Deep waits for configForms while Evolve can render in read-only mode on a reduced host. Server preset IDs stay `evolve-ptc` and `deep-ptc`. Read the [Chinese acceptance checklist](LOCAL-ACCEPTANCE.zh.md) for the remaining live checks.
+The root package and both archives enter through `lib/unified.mjs`. The profile exposes `evolve-ptc-settings` and the registration queue publishes only `evolve-ptc`. The first installation starts asynchronously. Resolution checks for fresher input, with a five-second wait bound. Existing conversations can keep their leased generation. Registration failure attempts to restore the last good definition. A failed host composition can trigger a reduced safe generation. Rows waiting for injection do not count as failed.
 
-The reference source comes from [Deep PTC 3.5.0 at 91794f2](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/tree/91794f295644d8c090e8ad0de156c61660ff9889) under MIT, copyright 2026 lishize20040802-rgb. Its license ships with the full, reference and TUI packages. The two additional PTC test fixtures originate from the same revision.
+- `lib/compose-unified.mjs` extends the derived plugin list and preserves shell integration, approvals and upstream tool overrides. Active question cards handle `ask_user`. Evolve's timed `ask_user_question` is the fallback. Native `task` and file-backed `evolve_task` have independent IDs and lifecycles. Do not mirror confirmations or start both sleep mechanisms.
+- `creativeMode` enables the session plugin-development control. `virtualDsh` depends on it. Evolve's `creationMode` governs its own creation operations and `strictSurface` limits additional Evolve rows. The Evolve configuration file only overrides keys from `lib/config.mjs`.
+- `scripts/unified-client.mjs` assembles one desktop module from `src/evolve-client.js` and the locked upstream client. Four feature panels and one developer panel share the host form. The terminal adapter skips desktop routes, virtual instances, the mobile mirror and notification layers.
+- Internal `/deep-ptc` routes, storage, command and event keys remain stable. Keep the original plugin in a separate profile. No automatic conversion of a Deep session into an Evolve session is attempted.
 
-- `vendor/deep-ptc.lock.json` records the exact commit and Git blob IDs of 284 upstream files. Building fails on missing, modified or extra files in the vendor directory.
-- `scripts/build.mjs` copies package allowlists. It adjusts module paths, execution failure matching and internal package filtering in the staging tree. Deep state and event names remain stable. All original package exports are also reachable under `dsh-evolve-ptc/deep` in the full package.
-- `scripts/verify-build.mjs` compares generated definitions and reports across two DSH fixtures, ten platform and shell combinations and six feature profiles. It checks exports, server entries and client lifecycle with simulated services.
-- CI runs the upstream test suite at its pinned commit. The replay step uses the integrated server files and maps module paths in two test copies. The launcher test injects a simulated child process. Its resolution-only CLI fixture throws if executed.
-- `scripts/package.mjs` extracts the four new archives, verifies each packaged file against its source, checks exports and imports the Evolve and integrated Deep entry points. SHA256SUMS covers exactly those archives. A checksum detects file changes and does not authenticate the publisher.
-- Upgrades require a reviewed vendor snapshot and lock update, new fixture coverage if appropriate, and a matching CI reference commit. Keep changes to Evolve out of the reference tree.
+## Reproduce and review
+
+[Deep PTC 3.7.0](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/tree/1b78b31ee055f9cde9ae7e270f1bf1b3664f2347) is distributed under MIT, copyright 2026 lishize20040802-rgb. Its license accompanies the engine and the TUI.
+
+1. Run `npm ci --ignore-scripts` with Node.js 24.22.3. Keep `vendor/deep-ptc` unchanged. The build verifies 288 Git blob IDs from `vendor/deep-ptc.lock.json`. Updating the snapshot requires reviewing the reference commit, fixtures, adapter boundaries, CI and lock.
+2. Edit the adapters or Evolve source. Run `npm run generate` to regenerate `deep/` and `lib/client.js`. Commit source and outputs. `npm run check` rejects drift and extra generated files.
+3. Run `npm test` for the Evolve suite including host lifecycle and React settings. `npm run test:unified` selects those integration suites. Run `npm run test:tui` for the reference terminal adapter.
+4. Run `npm run bundle`. The verifier compares normalized engine outputs and reports for two RC fixtures, ten platform and environment combinations and six feature profiles. It checks the final Evolve rows, intentional tool replacements, IDs, module resolution and client lifecycle. These are derivation cases. The integrated TUI suite runs before packaging. Extraction checks every packaged file against its staged source, resolves exports and imports each entry point. SHA256SUMS covers the two tgz files.
+5. In CI, the original desktop suite runs at the pinned commit. Its launcher uses a placeholder CLI for path resolution and simulates child processes. A disposable checkout then receives the integrated server and generated UI. `scripts/prepare-replay.mjs` adjusts the identities, package checks, browser globals, Evolve sidebar, added panel and form, and stricter stale-draft handling. Both runs execute every desktop test file. Keep these results separate.
+6. `scripts/browser-check.mjs` renders the generated UI in Chrome with React DOM and simulated DSH services. The separate `evolve-ptc-settings-previews` artifact contains all five tabs for both languages in 1024 px light and 360 px dark viewports. See the browser job for isolated tooling and font setup. Use the [live checklist](LOCAL-ACCEPTANCE.zh.md) for actual DSH, SSH, CLI and OS integrations.
 
 ## Evolve HTTP API
 
