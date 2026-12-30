@@ -1,4 +1,4 @@
-# Evolve PTC mode 0.6.0
+# Evolve PTC mode 0.6.2
 
 Use task, question and project cards, skills, Deep Group and virtual DSH in Evolve PTC. Keep your evidence checklist, ledger, correction rules and session handoff. Search settings by name or key. Run the original Deep PTC plugin in a separate profile.
 
@@ -6,7 +6,7 @@ Use `task` for new interactive work and `evolve_task` for existing file-backed c
 
 [Setup and settings](../README.md) · [Integration guide](INTEGRATION.md)
 
-The following sections describe historical releases. See the current guide for 0.6.0 behavior.
+The following sections describe historical releases. See the current guide for 0.6.2 behavior.
 
 ## 0.4.0 — execution environments / interruptible interaction / cards / local routes
 

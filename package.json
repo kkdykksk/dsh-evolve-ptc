@@ -1,6 +1,6 @@
 {
   "name": "dsh-evolve-ptc",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Evolve PTC for DeepSeek Harness. One developer preset with task cards, Deep Group, skill management, virtual DSH, session handoffs, evidence and feedback rules.",
   "type": "module",
   "keywords": [

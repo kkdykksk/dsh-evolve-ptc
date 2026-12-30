@@ -71,17 +71,29 @@ try {
     archives.push(hash(archive) + '  ' + folder + '/' + meta.filename);
     console.log('Verified', archive, meta.files.length, 'files');
   }
+  const { version, evolve } = read('dist/full/package.json');
   for (const guide of ['docs/START-HERE.md', 'README.md', 'README.zh.md', 'docs/LOCAL-ACCEPTANCE.zh.md', 'docs/INTEGRATION.md', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'CHANGELOG.md']) {
     const dest = guide === 'docs/START-HERE.md' ? 'START-HERE.md' : guide;
     mkdirSync(join('dist/packages', dest, '..'), { recursive: true });
+    const text = readFileSync(guide, 'utf8');
+    if (['START-HERE.md', 'README.md', 'README.zh.md'].includes(dest)) {
+      for (const [folder, { archive }] of Object.entries(payloads)) {
+        assert(text.includes(folder + '/' + archive), guide + ' must reference ' + folder + '/' + archive);
+      }
+    }
+    if (dest !== 'CHANGELOG.md') {
+      const names = new Set(Object.values(payloads).map(item => item.archive));
+      for (const [archive] of text.matchAll(/dsh-evolve-ptc-[\w.+-]+\.tgz/g)) {
+        assert(names.has(archive), guide + ' references an outdated archive: ' + archive);
+      }
+    }
     if (dest === 'START-HERE.md') {
-      const guideText = readFileSync(guide, 'utf8').replaceAll('](../README', '](README').replace('](LOCAL-', '](docs/LOCAL-');
+      const guideText = text.replaceAll('](../README', '](README').replace('](LOCAL-', '](docs/LOCAL-');
       writeFileSync(join('dist/packages', dest), guideText);
     } else copyFileSync(guide, join('dist/packages', dest));
   }
   writeFileSync('dist/packages/SHA256SUMS', archives.join('\n') + '\n');
   console.log(archives.join('\n'));
-  const { version, evolve } = read('dist/full/package.json');
   const { GITHUB_SHA } = process.env;
   const revision = /^[0-9a-f]{40}$/.test(GITHUB_SHA ?? '') ? GITHUB_SHA : undefined;
   writeFileSync('dist/packages/BUILD.json', JSON.stringify({ version, revision, evolve, payloads }, null, 2) + '\n');
