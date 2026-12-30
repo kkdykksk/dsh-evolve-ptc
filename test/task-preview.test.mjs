@@ -194,6 +194,13 @@ test('file → propose → confirm → keep → partial adjustment preserves gat
   const list = (await c.call({ action: 'complete' })).checklist;
   assert.deepEqual(ids(list), checks);
   assert.equal(list[0].marked, '运行导入测试');
+  const beforeInvalid = c.log.length;
+  const failedReview = { id: 'A1', pass: false, evidence: 'second reviewer found a regression' };
+  for (const review of [[failedReview, ...verdicts], [...verdicts, failedReview], [...verdicts, verdicts[1]]]) {
+    await assert.rejects(c.call({ action: 'complete', verdicts: review }), /Duplicate verdict for A1/);
+  }
+  await assert.rejects(c.call({ action: 'complete', verdicts: [...verdicts, { id: 'A99', pass: false }] }), /Unknown task item A99/);
+  assert.equal(c.log.length, beforeInvalid, 'invalid reviews never record progress or close the task');
   await assert.rejects(c.call({ action: 'complete', verdicts: [verdicts[0]] }), /missing A1/);
   await assert.rejects(c.call({ action: 'complete', verdicts: [verdicts[0], { id: 'A1', pass: false }] }), /A1 did not pass/);
   await assert.rejects(c.call({ action: 'complete', verdicts: [verdicts[0], { id: 'A1', pass: true }] }), /evidence for A1/);

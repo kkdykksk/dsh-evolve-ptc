@@ -185,7 +185,21 @@ async function complete(api, exec, session, state, args) {
   if (!Array.isArray(args.verdicts)) {
     return { checklist: list, next: 'Check every item against the actual result, then call task action=complete with verdicts: one { id, pass, evidence } per item.' };
   }
-  const verdicts = new Map(args.verdicts.filter(row => typeof row?.id === 'string').map(row => [row.id, row]));
+  // Validate the whole review before appending any progress. Existing preview rows
+  // are informational. An unknown ID can indicate a review of an older task card.
+  const expected = new Set(list.map(item => item.id));
+  const known = new Set(version.items.map(item => item.id));
+  const verdicts = new Map();
+  for (const row of args.verdicts) {
+    if (!known.has(row?.id)) {
+      throw new Error('Unknown task item ' + String(row?.id).slice(0, 32) + '. Read the current checklist and retry. / 编号不在当前任务卡中，请重新核对验收清单。');
+    }
+    if (!expected.has(row.id)) continue;
+    if (verdicts.has(row.id)) {
+      throw new Error('Duplicate verdict for ' + row.id + '. Reconcile the results before retrying. / 同一验收项有多条判定，请核对后只提交一条。');
+    }
+    verdicts.set(row.id, row);
+  }
   const missing = list.filter(item => !verdicts.has(item.id)).map(item => item.id);
   if (missing.length) throw new Error(`Give a verdict for every goal and acceptance item; missing ${missing.join(' ')}.`);
   const failed = list.filter(item => verdicts.get(item.id).pass !== true).map(item => item.id);
