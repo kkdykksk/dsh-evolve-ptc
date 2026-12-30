@@ -50,18 +50,36 @@ async function exerciseTaskCards(page, lang, width, theme) {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
       await document.fonts.ready;
     });
-    const style = await card.evaluate(el => {
-      const { opacity, color, backgroundColor } = getComputedStyle(el);
-      const luminance = rgb => rgb.match(/[\d.]+/g).slice(0, 3).reduce((sum, channel, i) => {
-        const c = Number(channel) / 255;
-        return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-      }, 0);
-      const ink = luminance(color), surface = luminance(backgroundColor);
-      return { opacity, dark: ink > surface, contrast: (Math.max(ink, surface) + 0.05) / (Math.min(ink, surface) + 0.05) };
+    const styles = await card.evaluate(el => {
+      // The card itself uses a gradient. Measure the actual preview row and
+      // the inverse primary button, resolving CSS color-mix() through Chrome.
+      const ctx = document.createElement('canvas').getContext('2d');
+      const luminance = color => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, alpha] = ctx.getImageData(0, 0, 1, 1).data;
+        if (alpha !== 255) throw new Error('Expected opaque task UI color: ' + color);
+        return [r, g, b].reduce((sum, channel, i) => {
+          const c = channel / 255;
+          return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        }, 0);
+      };
+      const measure = (text, background) => {
+        const ink = luminance(getComputedStyle(text).color);
+        const surface = luminance(getComputedStyle(background).backgroundColor);
+        return { lightText: ink > surface, contrast: (Math.max(ink, surface) + 0.05) / (Math.min(ink, surface) + 0.05) };
+      };
+      const row = el.querySelector('[data-section=step] .dpt-tb-item, .dpt-tk-row');
+      const button = el.querySelector('button[data-primary]');
+      return { opacity: getComputedStyle(el).opacity, row: measure(row.querySelector('.dpt-tb-text, .dpt-tk-after'), row),
+        button: measure(button, button) };
     });
-    assert.equal(style.opacity, '1');
-    assert.equal(style.dark, theme === 'dark');
-    assert(style.contrast >= 4.5, name + ' card text contrast ' + style.contrast);
+    assert.equal(styles.opacity, '1');
+    for (const [key, lightText] of [['row', theme === 'dark'], ['button', theme === 'light']]) {
+      assert.equal(styles[key].lightText, lightText, name + ' ' + key + ' theme');
+      assert(styles[key].contrast >= 4.5, name + ' ' + key + ' contrast ' + styles[key].contrast);
+    }
     const shot = suffix => page.screenshot({ fullPage: true, animations: 'disabled',
       path: join(out, [lang, theme, width, 'task', name + suffix].join('-') + '.png') });
     await dock.evaluate(el => { el.scrollTop = 0; });
