@@ -313,7 +313,12 @@ export async function runFeaturesRegression() {
         effect(callback, label) { const dispose = callback(); effectCalls.push({ label, dispose }); return dispose; },
       };
       injectCallbacks[0].callback(child);
-      check(handle.installed === true && registered.size === 7, 'webServer 就绪后注册 7 条路由且 effect 立即回调不会把路由当场注销');
+      const expectedPaths = [
+        '/status', '/diagnostics', '/first-run', '/task/view', '/task/check',
+        '/task/control', '/project/cards', '/cards/received',
+      ].map(path => '/evolve-ptc' + path);
+      const complete = map => map.size === expectedPaths.length && expectedPaths.every(path => map.has(path));
+      check(handle.installed === true && complete(registered), 'webServer 就绪后注册全部预期路由且 effect 立即回调不会把路由当场注销');
       const routeList = [...registered.values()];
       check(routeList.every(route => route.kind === 'exact' && route.auth === 'anonymous' && typeof route.handler === 'function'), '每条路由都显式 auth:anonymous 且 handler 可用');
       const makeRes = () => {
@@ -342,7 +347,7 @@ export async function runFeaturesRegression() {
       const direct = new Map();
       const ctxDirect = { get(name) { return name === 'webServer' ? { register(route) { direct.set(route.path, route); return () => direct.delete(route.path); } } : undefined; } };
       const directHandle = routes.installRoutes(ctxDirect, {});
-      check(directHandle.installed === true && direct.size === 7, 'webServer 已就绪时同步注册 7 条匿名路由');
+      check(directHandle.installed === true && complete(direct), 'webServer 已就绪时同步注册全部预期匿名路由');
       directHandle.dispose();
       check(direct.size === 0, '同步注册的 dispose 注销全部路由');
     } catch (error) {
