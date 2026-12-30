@@ -31,6 +31,10 @@ export function adaptServer(path, text) {
   };
 
   switch (file) {
+    case 'lib/native/model-state.mjs':
+      // Only change the initial policy. Recorded session grants replay unchanged.
+      replace('concurrency: 2', 'concurrency: 4');
+      break;
     case 'lib/core/rc-version.mjs':
       replace('Deep PTC 2.9 requires a DSH RC', 'Evolve PTC requires a DSH RC');
       break;

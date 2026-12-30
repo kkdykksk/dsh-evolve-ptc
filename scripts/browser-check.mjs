@@ -152,8 +152,13 @@ async function exercise(lang, width, theme) {
     { name: 'plugin-guide', source: 'plugin', locked: true, feature: 'creativeMode', modelInvocable: false },
   ];
   let skillLists = 0;
+  let firstRunRequests = 0;
   await page.route('**/*', route => {
     const path = new URL(route.request().url()).pathname;
+    if (path === '/evolve-ptc/first-run') {
+      firstRunRequests++;
+      return route.fulfill({ json: { ok: true, show: firstRunRequests === 1, version: manifest.version, concurrency: 4 } });
+    }
     if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8',
       body: '<!doctype html><html lang="' + lang + '"><meta charset="utf-8"><style>' + css +
         '</style><body data-ds-dark-theme="' + (theme === 'dark') + '"><main><header><strong>' + header +
@@ -240,6 +245,16 @@ async function exercise(lang, width, theme) {
     } };
   }, { defaults: DEFAULTS, lang });
 
+  const notice = page.locator('#ev-first-run');
+  await notice.waitFor();
+  assert.equal(await notice.locator('article span').count(), 6);
+  assert.equal(await notice.locator('article span').first().textContent(), lang === 'zh' ? '4 个子代理' : '4 agents');
+  assert(await notice.evaluate(node => node.scrollWidth <= node.clientWidth && node.scrollTop === 0));
+  await page.screenshot({ path: join(out, 'first-run-' + lang + '-' + width + '.png') });
+  if (width === 360) await page.keyboard.press('Escape');
+  else await notice.getByRole('button').click();
+  await notice.waitFor({ state: 'detached' });
+  assert.equal(firstRunRequests, 1);
   const tabs = page.getByRole('tab');
   const area = key => page.locator('[data-evolve-key="' + key + '"]');
   const pane = page.getByRole('tabpanel');

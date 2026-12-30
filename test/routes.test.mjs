@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, existsSync, realpathSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { installRoutes, ROUTES } from '../lib/routes.mjs';
+import { claimFirstRun } from '../lib/first-run.mjs';
 import { createTask } from '../lib/task-card.mjs';
 
 test('local HTTP, concurrency, project boundaries and receipts', async t => {
@@ -21,6 +22,7 @@ test('local HTTP, concurrency, project boundaries and receipts', async t => {
   const handle = installRoutes({}, {
     webServer: { register({ path, handler }) { routes.set(path, handler); return () => routes.delete(path); } },
     diagnostics: () => ({ generation: 12 }),
+    firstRun: () => claimFirstRun({ root: tmp }),
   });
   const server = createServer((req, res) => routes.get(req.url.split('?')[0])(req, res));
   t.after(async () => {
@@ -41,6 +43,14 @@ test('local HTTP, concurrency, project boundaries and receipts', async t => {
     method: 'POST', body: JSON.stringify(body), headers: { origin: url, 'content-type': 'application/json', ...headers },
   });
   assert.equal((await get(ROUTES.diagnostics).then(r => r.json())).generation, 12);
+  const claim = () => post(ROUTES.firstRun, { action: 'claim' }).then(r => r.json());
+  assert.equal((await get(ROUTES.firstRun)).status, 405);
+  assert.equal((await post(ROUTES.firstRun, {})).status, 400);
+  assert.equal((await post(ROUTES.firstRun, { action: 'claim' }, { origin: 'https://untrusted.invalid' })).status, 403);
+  const windows = await Promise.all([claim(), claim()]);
+  assert.equal(windows.filter(item => item.show).length, 1);
+  assert.equal(windows.find(item => item.show).concurrency, 4);
+  assert.equal((await claim()).show, false);
   assert.equal((await get(ROUTES.status, { origin: 'https://untrusted.invalid' })).status, 403);
   assert.equal((await get(ROUTES.status, { origin: 'null' })).status, 403);
   assert.equal((await get(ROUTES.status)).headers.get('access-control-allow-origin'), null);

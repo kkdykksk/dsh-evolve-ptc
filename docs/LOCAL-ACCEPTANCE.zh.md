@@ -1,12 +1,12 @@
 # 仅限本地环境的验收清单
 
-适用于 Evolve 0.6.2，参照 Deep PTC 3.7.0。以下 22 项均为 **待真机验证**。CI 使用实际 Chrome、模拟 DSH 服务和测试数据，不代表真实设备上的通过结论。
+适用于 Evolve 0.6.3，参照 Deep PTC 3.7.0。以下 22 项均为 **待真机验证**。CI 使用实际 Chrome、模拟 DSH 服务和测试数据，不代表真实设备上的通过结论。
 
 ## 验收准备
 
 - 记录提交 SHA、包的 SHA-256、DSH 版本、Node 版本、系统与所选预设。每项记录通过、失败或环境不适用。
 - 建议使用单独的测试 profile 和临时 Git 工作区。先备份原 profile 配置、Evolve 状态和项目卡。不要使用生产密钥或真实客户数据。
-- Windows 可用 `Get-FileHash -Algorithm SHA256 .\desktop\dsh-evolve-ptc-0.6.2.tgz` 与压缩包内的 `SHA256SUMS` 比对。Linux 在解压目录运行 `sha256sum -c SHA256SUMS`。
+- Windows 可用 `Get-FileHash -Algorithm SHA256 .\desktop\dsh-evolve-ptc-0.6.3.tgz` 与压缩包内的 `SHA256SUMS` 比对。Linux 在解压目录运行 `sha256sum -c SHA256SUMS`。
 - 桌面用 `desktop/` 下的包，终端用 `terminal/` 下的包。请勿在同一配置并用原版 Deep。测试时隔离 DSH_HOME、EVOLVE_ROOT 和项目目录。
 - 比较[原版 3.7.0](https://github.com/lishize20040802-rgb/dsh-deep-ptc-mode/tree/1b78b31ee055f9cde9ae7e270f1bf1b3664f2347) 时，请使用相同版本 DSH 的独立配置副本，保持模型、工具权限和工作区内容一致。
 

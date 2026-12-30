@@ -7,7 +7,7 @@ export function modelState(id) {
     v: 1,
     id,
     threads: {},
-    policy: { rev: 0, mode: 'inherit', routes: [], permission: 'consult', concurrency: 2 },
+    policy: { rev: 0, mode: 'inherit', routes: [], permission: 'consult', concurrency: 4 },
   };
 }
 
