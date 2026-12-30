@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { readAdjustInput, readConfirmInput } from '../deep/lib/tasks/task-bodies.mjs';
 import { DEFAULTS } from '../lib/config.mjs';
+import manifest from '../package.json' with { type: 'json' };
 
 const require = createRequire(resolve(process.env.PREVIEW_TOOLS ?? '.', 'package.json'));
 const { chromium } = require('playwright-core');
@@ -43,7 +44,33 @@ async function exerciseTaskCards(page, lang, width, theme) {
   const capture = async name => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' overflow');
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: join(out, [lang, theme, width, 'task', name].join('-') + '.png'), fullPage: true });
+    const dock = page.locator('.dpt-wait-card');
+    const card = dock.locator('.dpt-cc');
+    await card.evaluate(async el => {
+      await Promise.all(el.getAnimations().map(animation => animation.finished));
+      await document.fonts.ready;
+    });
+    const style = await card.evaluate(el => {
+      const { opacity, color, backgroundColor } = getComputedStyle(el);
+      const luminance = rgb => rgb.match(/[\d.]+/g).slice(0, 3).reduce((sum, channel, i) => {
+        const c = Number(channel) / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      const ink = luminance(color), surface = luminance(backgroundColor);
+      return { opacity, dark: ink > surface, contrast: (Math.max(ink, surface) + 0.05) / (Math.min(ink, surface) + 0.05) };
+    });
+    assert.equal(style.opacity, '1');
+    assert.equal(style.dark, theme === 'dark');
+    assert(style.contrast >= 4.5, name + ' card text contrast ' + style.contrast);
+    const shot = suffix => page.screenshot({ fullPage: true, animations: 'disabled',
+      path: join(out, [lang, theme, width, 'task', name + suffix].join('-') + '.png') });
+    await dock.evaluate(el => { el.scrollTop = 0; });
+    await shot('');
+    // Keep the host's scroll limit and capture the actions separately on short panels.
+    if (await dock.evaluate(el => el.scrollHeight > el.clientHeight)) {
+      await dock.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await shot('-actions');
+    }
   };
   const submit = async () => {
     await page.locator('.dpt-wait-card button[data-primary]').click();
@@ -111,8 +138,9 @@ async function exercise(lang, width, theme) {
     const path = new URL(route.request().url()).pathname;
     if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8',
       body: '<!doctype html><html lang="' + lang + '"><meta charset="utf-8"><style>' + css +
-        '</style><main><header><strong>' + header + '</strong><small>0.6.1 · ' + caption +
-        '</small></header><div id="mount"></div></main></html>' });
+        '</style><body data-ds-dark-theme="' + (theme === 'dark') + '"><main><header><strong>' + header +
+        '</strong><small>' + manifest.version + ' · ' + caption +
+        '</small></header><div id="mount"></div></main></body></html>' });
     if (path === '/deep-ptc/skills/list') {
       skillLists++;
       return route.fulfill({ json: { ok: true, origin: 'project', skills } });
@@ -121,7 +149,7 @@ async function exercise(lang, width, theme) {
       const data = route.request().postDataJSON();
       Object.assign(skills.find(item => item.name === data.name), { hidden: data.hidden });
     }
-    return route.fulfill({ json: { ok: true, sounds: [], version: '0.6.1', node: '24.22.3',
+    return route.fulfill({ json: { ok: true, sounds: [], version: manifest.version,
       integration: { mode: 'unified', features: { questionCards: true, taskSystem: true },
         published: { questions: 'ask_user', tasks: 'task', checklist: true, skills: true, workflow: true } },
       upstream: { version: '3.7.0', target: '3.7.0', provider: 'bundled', registered: true },
